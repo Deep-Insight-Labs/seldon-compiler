@@ -1,0 +1,6 @@
+recursive-include tests *.py
+recursive-include tests *.json
+recursive-include scripts *.py
+recursive-include docs *.md
+recursive-include examples *.py *.json *.jsonl *.md
+include SECURITY.md

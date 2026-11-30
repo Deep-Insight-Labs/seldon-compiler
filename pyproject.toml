@@ -1,0 +1,34 @@
+[build-system]
+requires = ["setuptools>=77.0", "wheel"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "seldon-compiler"
+version = "0.1.0.dev0"
+description = "Local optimization and evaluation of explicit LLM Functions"
+readme = "README.md"
+license = "Elastic-2.0"
+license-files = ["LICENSE", "NOTICE", "THIRD_PARTY_NOTICES.md"]
+requires-python = ">=3.12"
+dependencies = [
+    "seldon-runtime==0.1.1.dev2",
+    "pydantic>=2",
+    "jsonschema>=4.21",
+    "numpy>=1.26,<3",
+    "scipy>=1.11,<2",
+    "aiohttp>=3.12,<4",
+    "yarl>=1.17,<2",
+]
+
+[project.scripts]
+seldon-compiler = "seldon_compiler.cli:main"
+
+[project.optional-dependencies]
+search = ["smac==2.4.1", "ConfigSpace==1.2.1", "gepa==0.1.4"]
+test = ["pytest>=7", "cryptography>=43"]
+
+[tool.setuptools.packages.find]
+include = ["seldon_compiler*"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]

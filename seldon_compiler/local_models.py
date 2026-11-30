@@ -1,0 +1,116 @@
+"""Trusted local model configuration, separate from datasets and exported plans."""
+
+from __future__ import annotations
+
+import ipaddress
+import re
+from decimal import Decimal
+from pathlib import Path
+from typing import Literal
+
+from pydantic import AwareDatetime, BaseModel, ConfigDict, Field, field_validator, model_validator
+from yarl import URL
+
+
+class _Config(BaseModel):
+    model_config = ConfigDict(
+        extra="forbid", frozen=True, hide_input_in_errors=True, allow_inf_nan=False
+    )
+
+
+def endpoint_url(value: str) -> URL:
+    if not isinstance(value, str) or re.search(r"[\s\\\x00-\x1f\x7f]", value):
+        raise ValueError("endpoint_invalid")
+    try:
+        url = URL(value)
+        if (
+            url.scheme not in {"https", "http"}
+            or not url.host
+            or url.user is not None
+            or url.password is not None
+        ):
+            raise ValueError
+        if url.query_string or url.fragment or "?" in value or "#" in value:
+            raise ValueError
+        if "%" in url.raw_host or url.port is None or not 1 <= url.port <= 65535:
+            raise ValueError
+        return url
+    except (ValueError, TypeError, UnicodeError):
+        raise ValueError("endpoint_invalid") from None
+
+
+class SecretReference(_Config):
+    env: str | None = Field(default=None, pattern=r"^[A-Za-z_][A-Za-z0-9_]{0,127}$")
+    file: Path | None = None
+
+    @model_validator(mode="after")
+    def one_reference(self):
+        if (self.env is None) == (self.file is None):
+            raise ValueError("one_secret_reference_required")
+        return self
+
+
+class ModelPrices(_Config):
+    input_per_million: Decimal = Field(ge=0, allow_inf_nan=False)
+    output_per_million: Decimal = Field(ge=0, allow_inf_nan=False)
+    currency: Literal["USD"] = "USD"
+    source: str = Field(min_length=1, max_length=512)
+    observed_at: AwareDatetime
+
+
+class LocalModel(_Config):
+    id: str = Field(min_length=1, max_length=256)
+    upstream_model: str = Field(min_length=1, max_length=256)
+    endpoint: str = Field(min_length=1, max_length=2048)
+    protocol: Literal["openai-chat-completions"]
+    capabilities: tuple[Literal["chat", "structured_output", "tools"], ...] = Field(
+        min_length=1, max_length=3
+    )
+    context_length: int = Field(strict=True, ge=1, le=100_000_000)
+    max_output_tokens: int = Field(strict=True, ge=1, le=10_000_000)
+    revision: str | None = Field(default=None, max_length=256)
+    credential: SecretReference | None = None
+    prices: ModelPrices | None = None
+
+    @field_validator("endpoint")
+    @classmethod
+    def valid_endpoint(cls, value):
+        return str(endpoint_url(value))
+
+    @model_validator(mode="after")
+    def valid_capabilities(self):
+        if "chat" not in self.capabilities or len(set(self.capabilities)) != len(self.capabilities):
+            raise ValueError("model_capabilities_invalid")
+        return self
+
+
+class NetworkPolicy(_Config):
+    allowed_origins: tuple[str, ...] = Field(min_length=1, max_length=128)
+    allowed_networks: tuple[str, ...] = Field(default=(), max_length=128)
+    allow_loopback_http: bool = Field(default=False, strict=True)
+    ca_file: Path | None = None
+    timeout_seconds: float = Field(default=60, gt=0, le=300, allow_inf_nan=False)
+    response_max_bytes: int = Field(
+        default=2 * 1024 * 1024, strict=True, ge=1024, le=8 * 1024 * 1024
+    )
+
+    @field_validator("allowed_origins")
+    @classmethod
+    def valid_origins(cls, values):
+        origins = []
+        for value in values:
+            url = endpoint_url(value)
+            if url.path not in {"", "/"}:
+                raise ValueError("origin_invalid")
+            origins.append(str(url.origin()))
+        if len(origins) != len(set(origins)):
+            raise ValueError("origin_duplicate")
+        return tuple(origins)
+
+    @field_validator("allowed_networks")
+    @classmethod
+    def valid_networks(cls, values):
+        try:
+            return tuple(str(ipaddress.ip_network(value, strict=True)) for value in values)
+        except ValueError:
+            raise ValueError("network_invalid") from None

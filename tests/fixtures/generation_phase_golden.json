@@ -1,0 +1,118 @@
+[
+  {
+    "model_ids": [
+      "openai/gpt-5.6-luna",
+      "openai/gpt-5.6-luna",
+      "openai/gpt-5.6-luna",
+      "openai/gpt-5.6-luna",
+      "openai/gpt-5.6-luna",
+      "openai/gpt-5.6-luna"
+    ],
+    "operations": [
+      "dataset:v2:generate:0",
+      "dataset:v2:generate:1",
+      "dataset:v2:generate:2",
+      "dataset:v2:generate:3",
+      "dataset:v2:audit:0",
+      "dataset:v2:audit:0:confirm"
+    ],
+    "options": {
+      "concurrency": 2,
+      "private_exclusions": true,
+      "sampling_seed": "frozen-seed",
+      "version": "dataset-v2"
+    },
+    "reports_digest": "3bbb904a9f0f2e13921aa4bc6d3cd54a53f8f0939c9551fe4fdf8f3fd82e1b35",
+    "requests_digest": "d4f9c7dda21f9563d25292fa4edcc68ce2b81b0ae965a09026dd6299c6b1d4df",
+    "row_count": 20,
+    "rows_digest": "12bfe595e47bf661835843c0454a94eb153da8f9f01181c1ea743e6f8514e712"
+  },
+  {
+    "model_ids": [
+      "openai/gpt-5.6-luna",
+      "openai/gpt-5.6-luna",
+      "openai/gpt-5.6-luna",
+      "openai/gpt-5.6-luna",
+      "openai/gpt-5.6-luna",
+      "openai/gpt-5.6-luna"
+    ],
+    "operations": [
+      "dataset:v3:generate:0",
+      "dataset:v3:generate:1",
+      "dataset:v3:generate:2",
+      "dataset:v3:generate:3",
+      "dataset:v3:audit:0",
+      "dataset:v3:audit:0:confirm"
+    ],
+    "options": {
+      "concurrency": 2,
+      "private_exclusions": true,
+      "sampling_seed": "frozen-seed",
+      "version": "dataset-v3"
+    },
+    "reports_digest": "3989f9b357b7776ca7ee79f5391813a4ba7d7141df7859ccec4c95192346d022",
+    "requests_digest": "39547892ebabcb2e5baa4580167e044936e83981ac55f257d010ddb872010dce",
+    "row_count": 20,
+    "rows_digest": "12bfe595e47bf661835843c0454a94eb153da8f9f01181c1ea743e6f8514e712"
+  },
+  {
+    "model_ids": [
+      "customer-generator",
+      "customer-generator",
+      "customer-generator",
+      "customer-generator",
+      "customer-generator",
+      "customer-generator"
+    ],
+    "operations": [
+      "dataset:v4:generate:0",
+      "dataset:v4:generate:1",
+      "dataset:v4:generate:2",
+      "dataset:v4:generate:3",
+      "dataset:v4:audit:0",
+      "dataset:v4:audit:0:confirm"
+    ],
+    "options": {
+      "concurrency": 2,
+      "managed_generation_model": "customer-generator",
+      "private_exclusions": true,
+      "sampling_seed": "frozen-seed",
+      "version": "dataset-v4"
+    },
+    "reports_digest": "294d10039add13856ba2dcf2f919272182fa07b378ee338954051162f41323ac",
+    "requests_digest": "74c03ea9373012d0348722d8fcc544cd3ab91015eff28f21f18cdebdaf5cabf4",
+    "row_count": 20,
+    "rows_digest": "12bfe595e47bf661835843c0454a94eb153da8f9f01181c1ea743e6f8514e712"
+  },
+  {
+    "model_ids": [
+      "customer-generator",
+      "customer-generator",
+      "customer-generator",
+      "customer-generator",
+      "customer-generator",
+      "customer-generator"
+    ],
+    "operations": [
+      "dataset:v5:generate:0",
+      "dataset:v5:generate:1",
+      "dataset:v5:generate:2",
+      "dataset:v5:generate:3",
+      "dataset:v5:audit:0:candidates:0",
+      "dataset:v5:audit:0:verify:0"
+    ],
+    "options": {
+      "concurrency": 2,
+      "managed_generation_model": "customer-generator",
+      "minimum_total": 10,
+      "private_exclusions": true,
+      "required_family_count": 1,
+      "sampling_seed": "frozen-seed",
+      "version": "dataset-v5"
+    },
+    "reports_digest": "7b861f063130cbbd11c11d612ca6afed4613ee96296c84782f3b1439dfc4705e",
+    "requests_digest": "db872d4d03fbdb0d781aef71b0917a4def76710670e44401eca7f912e84ebff6",
+    "row_count": 20,
+    "rows_digest": "2f88ed4be981c29d82eef63609474d7153df8520045472a5f6c6d08d7a2b9734"
+  }
+]

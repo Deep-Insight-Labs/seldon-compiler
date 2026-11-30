@@ -1,0 +1,14 @@
+Seldon Compiler
+
+The compiler source is made available under Elastic License 2.0 (Elastic-2.0).
+See LICENSE for the governing terms. The license restricts providing substantial
+compiler functionality to third parties as a hosted or managed service. This is
+a source-available distribution; it is not licensed under an OSI-approved license.
+
+License text source:
+https://raw.githubusercontent.com/elastic/elasticsearch/main/licenses/ELASTIC-LICENSE-2.0.txt
+
+Separately installed dependencies retain their respective licenses. In particular,
+seldon-runtime is a separate Apache-2.0 distribution; this compiler license does
+not replace its license or the licenses of its bundled third-party assets.
+See THIRD_PARTY_NOTICES.md and each installed distribution's own notices.

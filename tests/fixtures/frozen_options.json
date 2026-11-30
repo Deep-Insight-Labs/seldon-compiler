@@ -1,0 +1,4781 @@
+[
+  {
+    "args": [
+      {}
+    ],
+    "canonical": "null",
+    "kwargs": {},
+    "reader": "optimizer_contract"
+  },
+  {
+    "args": [
+      {}
+    ],
+    "canonical": "7",
+    "kwargs": {},
+    "reader": "optimizer_seed"
+  },
+  {
+    "args": [
+      {}
+    ],
+    "canonical": "false",
+    "kwargs": {},
+    "reader": "is_workload_fidelity"
+  },
+  {
+    "args": [
+      {}
+    ],
+    "canonical": "false",
+    "kwargs": {},
+    "reader": "is_context_chunking"
+  },
+  {
+    "args": [
+      {}
+    ],
+    "canonical": "false",
+    "kwargs": {},
+    "reader": "is_task_metrics"
+  },
+  {
+    "args": [
+      {}
+    ],
+    "canonical": "false",
+    "kwargs": {},
+    "reader": "is_conditional_workflows"
+  },
+  {
+    "args": [
+      {}
+    ],
+    "canonical": "false",
+    "kwargs": {},
+    "reader": "is_evaluation_fidelity"
+  },
+  {
+    "args": [
+      {}
+    ],
+    "canonical": "\"evaluation-semantics-v1\"",
+    "kwargs": {},
+    "reader": "evaluation_semantics"
+  },
+  {
+    "args": [
+      {}
+    ],
+    "canonical": "false",
+    "kwargs": {},
+    "reader": "is_span_grounding"
+  },
+  {
+    "args": [
+      {}
+    ],
+    "canonical": "null",
+    "kwargs": {},
+    "reader": "selection_contract"
+  },
+  {
+    "args": [
+      {}
+    ],
+    "canonical": "null",
+    "kwargs": {},
+    "reader": "constraint_bounds"
+  },
+  {
+    "args": [
+      {}
+    ],
+    "canonical": "null",
+    "kwargs": {},
+    "reader": "selection_uncertainty"
+  },
+  {
+    "args": [
+      {}
+    ],
+    "canonical": "null",
+    "kwargs": {},
+    "reader": "constraint_guided_feedback"
+  },
+  {
+    "args": [
+      {}
+    ],
+    "canonical": "null",
+    "kwargs": {},
+    "reader": "feedback_proposal"
+  },
+  {
+    "args": [
+      {}
+    ],
+    "canonical": "null",
+    "kwargs": {},
+    "reader": "structural_proposal"
+  },
+  {
+    "args": [
+      {}
+    ],
+    "canonical": "false",
+    "kwargs": {},
+    "reader": "strict_stage_schemas"
+  },
+  {
+    "args": [
+      {}
+    ],
+    "canonical": "null",
+    "kwargs": {},
+    "reader": "span_recipes"
+  },
+  {
+    "args": [
+      {}
+    ],
+    "canonical": "null",
+    "kwargs": {},
+    "reader": "instruction_envelope"
+  },
+  {
+    "args": [
+      {}
+    ],
+    "canonical": "{}",
+    "kwargs": {},
+    "reader": "instruction_envelope_snapshot"
+  },
+  {
+    "args": [
+      {}
+    ],
+    "canonical": "false",
+    "kwargs": {},
+    "reader": "is_selection_v2"
+  },
+  {
+    "args": [
+      {}
+    ],
+    "canonical": "null",
+    "kwargs": {},
+    "reader": "conditional_generation"
+  },
+  {
+    "args": [
+      {}
+    ],
+    "canonical": "{\"conditional\":false,\"contract\":null}",
+    "kwargs": {},
+    "reader": "plan_version_contract"
+  },
+  {
+    "args": [
+      {}
+    ],
+    "canonical": "null",
+    "kwargs": {},
+    "reader": "reuse_layout"
+  },
+  {
+    "args": [
+      {
+        "budgets": {}
+      }
+    ],
+    "canonical": "null",
+    "kwargs": {},
+    "reader": "optimizer_contract"
+  },
+  {
+    "args": [
+      {
+        "budgets": {}
+      }
+    ],
+    "canonical": "7",
+    "kwargs": {},
+    "reader": "optimizer_seed"
+  },
+  {
+    "args": [
+      {
+        "budgets": {}
+      }
+    ],
+    "canonical": "false",
+    "kwargs": {},
+    "reader": "is_workload_fidelity"
+  },
+  {
+    "args": [
+      {
+        "budgets": {}
+      }
+    ],
+    "canonical": "false",
+    "kwargs": {},
+    "reader": "is_context_chunking"
+  },
+  {
+    "args": [
+      {
+        "budgets": {}
+      }
+    ],
+    "canonical": "false",
+    "kwargs": {},
+    "reader": "is_task_metrics"
+  },
+  {
+    "args": [
+      {
+        "budgets": {}
+      }
+    ],
+    "canonical": "false",
+    "kwargs": {},
+    "reader": "is_conditional_workflows"
+  },
+  {
+    "args": [
+      {
+        "budgets": {}
+      }
+    ],
+    "canonical": "false",
+    "kwargs": {},
+    "reader": "is_evaluation_fidelity"
+  },
+  {
+    "args": [
+      {
+        "budgets": {}
+      }
+    ],
+    "canonical": "\"evaluation-semantics-v1\"",
+    "kwargs": {},
+    "reader": "evaluation_semantics"
+  },
+  {
+    "args": [
+      {
+        "budgets": {}
+      }
+    ],
+    "canonical": "false",
+    "kwargs": {},
+    "reader": "is_span_grounding"
+  },
+  {
+    "args": [
+      {
+        "budgets": {}
+      }
+    ],
+    "canonical": "null",
+    "kwargs": {},
+    "reader": "selection_contract"
+  },
+  {
+    "args": [
+      {
+        "budgets": {}
+      }
+    ],
+    "canonical": "null",
+    "kwargs": {},
+    "reader": "constraint_bounds"
+  },
+  {
+    "args": [
+      {
+        "budgets": {}
+      }
+    ],
+    "canonical": "null",
+    "kwargs": {},
+    "reader": "selection_uncertainty"
+  },
+  {
+    "args": [
+      {
+        "budgets": {}
+      }
+    ],
+    "canonical": "null",
+    "kwargs": {},
+    "reader": "constraint_guided_feedback"
+  },
+  {
+    "args": [
+      {
+        "budgets": {}
+      }
+    ],
+    "canonical": "null",
+    "kwargs": {},
+    "reader": "feedback_proposal"
+  },
+  {
+    "args": [
+      {
+        "budgets": {}
+      }
+    ],
+    "canonical": "null",
+    "kwargs": {},
+    "reader": "structural_proposal"
+  },
+  {
+    "args": [
+      {
+        "budgets": {}
+      }
+    ],
+    "canonical": "false",
+    "kwargs": {},
+    "reader": "strict_stage_schemas"
+  },
+  {
+    "args": [
+      {
+        "budgets": {}
+      }
+    ],
+    "canonical": "null",
+    "kwargs": {},
+    "reader": "span_recipes"
+  },
+  {
+    "args": [
+      {
+        "budgets": {}
+      }
+    ],
+    "canonical": "null",
+    "kwargs": {},
+    "reader": "instruction_envelope"
+  },
+  {
+    "args": [
+      {
+        "budgets": {}
+      }
+    ],
+    "canonical": "{}",
+    "kwargs": {},
+    "reader": "instruction_envelope_snapshot"
+  },
+  {
+    "args": [
+      {
+        "budgets": {}
+      }
+    ],
+    "canonical": "false",
+    "kwargs": {},
+    "reader": "is_selection_v2"
+  },
+  {
+    "args": [
+      {
+        "budgets": {}
+      }
+    ],
+    "canonical": "null",
+    "kwargs": {},
+    "reader": "conditional_generation"
+  },
+  {
+    "args": [
+      {
+        "budgets": {}
+      }
+    ],
+    "canonical": "{\"conditional\":false,\"contract\":null}",
+    "kwargs": {},
+    "reader": "plan_version_contract"
+  },
+  {
+    "args": [
+      {
+        "budgets": {}
+      }
+    ],
+    "canonical": "null",
+    "kwargs": {},
+    "reader": "reuse_layout"
+  },
+  {
+    "args": [
+      {
+        "budgets": {
+          "optimizer_seed": 987654321
+        }
+      }
+    ],
+    "canonical": "null",
+    "kwargs": {},
+    "reader": "optimizer_contract"
+  },
+  {
+    "args": [
+      {
+        "budgets": {
+          "optimizer_seed": 987654321
+        }
+      }
+    ],
+    "canonical": "987654321",
+    "kwargs": {},
+    "reader": "optimizer_seed"
+  },
+  {
+    "args": [
+      {
+        "budgets": {
+          "optimizer_seed": 987654321
+        }
+      }
+    ],
+    "canonical": "false",
+    "kwargs": {},
+    "reader": "is_workload_fidelity"
+  },
+  {
+    "args": [
+      {
+        "budgets": {
+          "optimizer_seed": 987654321
+        }
+      }
+    ],
+    "canonical": "false",
+    "kwargs": {},
+    "reader": "is_context_chunking"
+  },
+  {
+    "args": [
+      {
+        "budgets": {
+          "optimizer_seed": 987654321
+        }
+      }
+    ],
+    "canonical": "false",
+    "kwargs": {},
+    "reader": "is_task_metrics"
+  },
+  {
+    "args": [
+      {
+        "budgets": {
+          "optimizer_seed": 987654321
+        }
+      }
+    ],
+    "canonical": "false",
+    "kwargs": {},
+    "reader": "is_conditional_workflows"
+  },
+  {
+    "args": [
+      {
+        "budgets": {
+          "optimizer_seed": 987654321
+        }
+      }
+    ],
+    "canonical": "false",
+    "kwargs": {},
+    "reader": "is_evaluation_fidelity"
+  },
+  {
+    "args": [
+      {
+        "budgets": {
+          "optimizer_seed": 987654321
+        }
+      }
+    ],
+    "canonical": "\"evaluation-semantics-v1\"",
+    "kwargs": {},
+    "reader": "evaluation_semantics"
+  },
+  {
+    "args": [
+      {
+        "budgets": {
+          "optimizer_seed": 987654321
+        }
+      }
+    ],
+    "canonical": "false",
+    "kwargs": {},
+    "reader": "is_span_grounding"
+  },
+  {
+    "args": [
+      {
+        "budgets": {
+          "optimizer_seed": 987654321
+        }
+      }
+    ],
+    "canonical": "null",
+    "kwargs": {},
+    "reader": "selection_contract"
+  },
+  {
+    "args": [
+      {
+        "budgets": {
+          "optimizer_seed": 987654321
+        }
+      }
+    ],
+    "canonical": "null",
+    "kwargs": {},
+    "reader": "constraint_bounds"
+  },
+  {
+    "args": [
+      {
+        "budgets": {
+          "optimizer_seed": 987654321
+        }
+      }
+    ],
+    "canonical": "null",
+    "kwargs": {},
+    "reader": "selection_uncertainty"
+  },
+  {
+    "args": [
+      {
+        "budgets": {
+          "optimizer_seed": 987654321
+        }
+      }
+    ],
+    "canonical": "null",
+    "kwargs": {},
+    "reader": "constraint_guided_feedback"
+  },
+  {
+    "args": [
+      {
+        "budgets": {
+          "optimizer_seed": 987654321
+        }
+      }
+    ],
+    "canonical": "null",
+    "kwargs": {},
+    "reader": "feedback_proposal"
+  },
+  {
+    "args": [
+      {
+        "budgets": {
+          "optimizer_seed": 987654321
+        }
+      }
+    ],
+    "canonical": "null",
+    "kwargs": {},
+    "reader": "structural_proposal"
+  },
+  {
+    "args": [
+      {
+        "budgets": {
+          "optimizer_seed": 987654321
+        }
+      }
+    ],
+    "canonical": "false",
+    "kwargs": {},
+    "reader": "strict_stage_schemas"
+  },
+  {
+    "args": [
+      {
+        "budgets": {
+          "optimizer_seed": 987654321
+        }
+      }
+    ],
+    "canonical": "null",
+    "kwargs": {},
+    "reader": "span_recipes"
+  },
+  {
+    "args": [
+      {
+        "budgets": {
+          "optimizer_seed": 987654321
+        }
+      }
+    ],
+    "canonical": "null",
+    "kwargs": {},
+    "reader": "instruction_envelope"
+  },
+  {
+    "args": [
+      {
+        "budgets": {
+          "optimizer_seed": 987654321
+        }
+      }
+    ],
+    "canonical": "{}",
+    "kwargs": {},
+    "reader": "instruction_envelope_snapshot"
+  },
+  {
+    "args": [
+      {
+        "budgets": {
+          "optimizer_seed": 987654321
+        }
+      }
+    ],
+    "canonical": "false",
+    "kwargs": {},
+    "reader": "is_selection_v2"
+  },
+  {
+    "args": [
+      {
+        "budgets": {
+          "optimizer_seed": 987654321
+        }
+      }
+    ],
+    "canonical": "null",
+    "kwargs": {},
+    "reader": "conditional_generation"
+  },
+  {
+    "args": [
+      {
+        "budgets": {
+          "optimizer_seed": 987654321
+        }
+      }
+    ],
+    "canonical": "{\"conditional\":false,\"contract\":null}",
+    "kwargs": {},
+    "reader": "plan_version_contract"
+  },
+  {
+    "args": [
+      {
+        "budgets": {
+          "optimizer_seed": 987654321
+        }
+      }
+    ],
+    "canonical": "null",
+    "kwargs": {},
+    "reader": "reuse_layout"
+  },
+  {
+    "args": [
+      {
+        "budgets": {
+          "optimizer_contract_version": "optimizer-correctness-v1"
+        }
+      }
+    ],
+    "canonical": "\"optimizer-correctness-v1\"",
+    "kwargs": {},
+    "reader": "optimizer_contract"
+  },
+  {
+    "args": [
+      {
+        "budgets": {
+          "optimizer_contract_version": "optimizer-correctness-v1"
+        }
+      }
+    ],
+    "canonical": "7",
+    "kwargs": {},
+    "reader": "optimizer_seed"
+  },
+  {
+    "args": [
+      {
+        "budgets": {
+          "optimizer_contract_version": "optimizer-correctness-v1"
+        }
+      }
+    ],
+    "canonical": "false",
+    "kwargs": {},
+    "reader": "is_workload_fidelity"
+  },
+  {
+    "args": [
+      {
+        "budgets": {
+          "optimizer_contract_version": "optimizer-correctness-v1"
+        }
+      }
+    ],
+    "canonical": "false",
+    "kwargs": {},
+    "reader": "is_context_chunking"
+  },
+  {
+    "args": [
+      {
+        "budgets": {
+          "optimizer_contract_version": "optimizer-correctness-v1"
+        }
+      }
+    ],
+    "canonical": "false",
+    "kwargs": {},
+    "reader": "is_task_metrics"
+  },
+  {
+    "args": [
+      {
+        "budgets": {
+          "optimizer_contract_version": "optimizer-correctness-v1"
+        }
+      }
+    ],
+    "canonical": "false",
+    "kwargs": {},
+    "reader": "is_conditional_workflows"
+  },
+  {
+    "args": [
+      {
+        "budgets": {
+          "optimizer_contract_version": "optimizer-correctness-v1"
+        }
+      }
+    ],
+    "canonical": "false",
+    "kwargs": {},
+    "reader": "is_evaluation_fidelity"
+  },
+  {
+    "args": [
+      {
+        "budgets": {
+          "optimizer_contract_version": "optimizer-correctness-v1"
+        }
+      }
+    ],
+    "canonical": "\"evaluation-semantics-v1\"",
+    "kwargs": {},
+    "reader": "evaluation_semantics"
+  },
+  {
+    "args": [
+      {
+        "budgets": {
+          "optimizer_contract_version": "optimizer-correctness-v1"
+        }
+      }
+    ],
+    "canonical": "false",
+    "kwargs": {},
+    "reader": "is_span_grounding"
+  },
+  {
+    "args": [
+      {
+        "budgets": {
+          "optimizer_contract_version": "optimizer-correctness-v1"
+        }
+      }
+    ],
+    "canonical": "null",
+    "kwargs": {},
+    "reader": "selection_contract"
+  },
+  {
+    "args": [
+      {
+        "budgets": {
+          "optimizer_contract_version": "optimizer-correctness-v1"
+        }
+      }
+    ],
+    "canonical": "null",
+    "kwargs": {},
+    "reader": "constraint_bounds"
+  },
+  {
+    "args": [
+      {
+        "budgets": {
+          "optimizer_contract_version": "optimizer-correctness-v1"
+        }
+      }
+    ],
+    "canonical": "null",
+    "kwargs": {},
+    "reader": "selection_uncertainty"
+  },
+  {
+    "args": [
+      {
+        "budgets": {
+          "optimizer_contract_version": "optimizer-correctness-v1"
+        }
+      }
+    ],
+    "canonical": "null",
+    "kwargs": {},
+    "reader": "constraint_guided_feedback"
+  },
+  {
+    "args": [
+      {
+        "budgets": {
+          "optimizer_contract_version": "optimizer-correctness-v1"
+        }
+      }
+    ],
+    "canonical": "null",
+    "kwargs": {},
+    "reader": "feedback_proposal"
+  },
+  {
+    "args": [
+      {
+        "budgets": {
+          "optimizer_contract_version": "optimizer-correctness-v1"
+        }
+      }
+    ],
+    "canonical": "null",
+    "kwargs": {},
+    "reader": "structural_proposal"
+  },
+  {
+    "args": [
+      {
+        "budgets": {
+          "optimizer_contract_version": "optimizer-correctness-v1"
+        }
+      }
+    ],
+    "canonical": "false",
+    "kwargs": {},
+    "reader": "strict_stage_schemas"
+  },
+  {
+    "args": [
+      {
+        "budgets": {
+          "optimizer_contract_version": "optimizer-correctness-v1"
+        }
+      }
+    ],
+    "canonical": "null",
+    "kwargs": {},
+    "reader": "span_recipes"
+  },
+  {
+    "args": [
+      {
+        "budgets": {
+          "optimizer_contract_version": "optimizer-correctness-v1"
+        }
+      }
+    ],
+    "canonical": "null",
+    "kwargs": {},
+    "reader": "instruction_envelope"
+  },
+  {
+    "args": [
+      {
+        "budgets": {
+          "optimizer_contract_version": "optimizer-correctness-v1"
+        }
+      }
+    ],
+    "canonical": "{}",
+    "kwargs": {},
+    "reader": "instruction_envelope_snapshot"
+  },
+  {
+    "args": [
+      {
+        "budgets": {
+          "optimizer_contract_version": "optimizer-correctness-v1"
+        }
+      }
+    ],
+    "canonical": "false",
+    "kwargs": {},
+    "reader": "is_selection_v2"
+  },
+  {
+    "args": [
+      {
+        "budgets": {
+          "optimizer_contract_version": "optimizer-correctness-v1"
+        }
+      }
+    ],
+    "canonical": "null",
+    "kwargs": {},
+    "reader": "conditional_generation"
+  },
+  {
+    "args": [
+      {
+        "budgets": {
+          "optimizer_contract_version": "optimizer-correctness-v1"
+        }
+      }
+    ],
+    "canonical": "{\"conditional\":false,\"contract\":\"optimizer-correctness-v1\"}",
+    "kwargs": {},
+    "reader": "plan_version_contract"
+  },
+  {
+    "args": [
+      {
+        "budgets": {
+          "optimizer_contract_version": "optimizer-correctness-v1"
+        }
+      }
+    ],
+    "canonical": "null",
+    "kwargs": {},
+    "reader": "reuse_layout"
+  },
+  {
+    "args": [
+      {
+        "budgets": {
+          "optimizer_contract_version": "optimizer-correctness-v2"
+        }
+      }
+    ],
+    "canonical": "\"optimizer-correctness-v2\"",
+    "kwargs": {},
+    "reader": "optimizer_contract"
+  },
+  {
+    "args": [
+      {
+        "budgets": {
+          "optimizer_contract_version": "optimizer-correctness-v2"
+        }
+      }
+    ],
+    "canonical": "7",
+    "kwargs": {},
+    "reader": "optimizer_seed"
+  },
+  {
+    "args": [
+      {
+        "budgets": {
+          "optimizer_contract_version": "optimizer-correctness-v2"
+        }
+      }
+    ],
+    "canonical": "true",
+    "kwargs": {},
+    "reader": "is_workload_fidelity"
+  },
+  {
+    "args": [
+      {
+        "budgets": {
+          "optimizer_contract_version": "optimizer-correctness-v2"
+        }
+      }
+    ],
+    "canonical": "false",
+    "kwargs": {},
+    "reader": "is_context_chunking"
+  },
+  {
+    "args": [
+      {
+        "budgets": {
+          "optimizer_contract_version": "optimizer-correctness-v2"
+        }
+      }
+    ],
+    "canonical": "false",
+    "kwargs": {},
+    "reader": "is_task_metrics"
+  },
+  {
+    "args": [
+      {
+        "budgets": {
+          "optimizer_contract_version": "optimizer-correctness-v2"
+        }
+      }
+    ],
+    "canonical": "false",
+    "kwargs": {},
+    "reader": "is_conditional_workflows"
+  },
+  {
+    "args": [
+      {
+        "budgets": {
+          "optimizer_contract_version": "optimizer-correctness-v2"
+        }
+      }
+    ],
+    "canonical": "false",
+    "kwargs": {},
+    "reader": "is_evaluation_fidelity"
+  },
+  {
+    "args": [
+      {
+        "budgets": {
+          "optimizer_contract_version": "optimizer-correctness-v2"
+        }
+      }
+    ],
+    "canonical": "\"evaluation-semantics-v1\"",
+    "kwargs": {},
+    "reader": "evaluation_semantics"
+  },
+  {
+    "args": [
+      {
+        "budgets": {
+          "optimizer_contract_version": "optimizer-correctness-v2"
+        }
+      }
+    ],
+    "canonical": "false",
+    "kwargs": {},
+    "reader": "is_span_grounding"
+  },
+  {
+    "args": [
+      {
+        "budgets": {
+          "optimizer_contract_version": "optimizer-correctness-v2"
+        }
+      }
+    ],
+    "canonical": "null",
+    "kwargs": {},
+    "reader": "selection_contract"
+  },
+  {
+    "args": [
+      {
+        "budgets": {
+          "optimizer_contract_version": "optimizer-correctness-v2"
+        }
+      }
+    ],
+    "canonical": "null",
+    "kwargs": {},
+    "reader": "constraint_bounds"
+  },
+  {
+    "args": [
+      {
+        "budgets": {
+          "optimizer_contract_version": "optimizer-correctness-v2"
+        }
+      }
+    ],
+    "canonical": "null",
+    "kwargs": {},
+    "reader": "selection_uncertainty"
+  },
+  {
+    "args": [
+      {
+        "budgets": {
+          "optimizer_contract_version": "optimizer-correctness-v2"
+        }
+      }
+    ],
+    "canonical": "null",
+    "kwargs": {},
+    "reader": "constraint_guided_feedback"
+  },
+  {
+    "args": [
+      {
+        "budgets": {
+          "optimizer_contract_version": "optimizer-correctness-v2"
+        }
+      }
+    ],
+    "canonical": "null",
+    "kwargs": {},
+    "reader": "feedback_proposal"
+  },
+  {
+    "args": [
+      {
+        "budgets": {
+          "optimizer_contract_version": "optimizer-correctness-v2"
+        }
+      }
+    ],
+    "canonical": "null",
+    "kwargs": {},
+    "reader": "structural_proposal"
+  },
+  {
+    "args": [
+      {
+        "budgets": {
+          "optimizer_contract_version": "optimizer-correctness-v2"
+        }
+      }
+    ],
+    "canonical": "false",
+    "kwargs": {},
+    "reader": "strict_stage_schemas"
+  },
+  {
+    "args": [
+      {
+        "budgets": {
+          "optimizer_contract_version": "optimizer-correctness-v2"
+        }
+      }
+    ],
+    "canonical": "null",
+    "kwargs": {},
+    "reader": "span_recipes"
+  },
+  {
+    "args": [
+      {
+        "budgets": {
+          "optimizer_contract_version": "optimizer-correctness-v2"
+        }
+      }
+    ],
+    "canonical": "null",
+    "kwargs": {},
+    "reader": "instruction_envelope"
+  },
+  {
+    "args": [
+      {
+        "budgets": {
+          "optimizer_contract_version": "optimizer-correctness-v2"
+        }
+      }
+    ],
+    "canonical": "{}",
+    "kwargs": {},
+    "reader": "instruction_envelope_snapshot"
+  },
+  {
+    "args": [
+      {
+        "budgets": {
+          "optimizer_contract_version": "optimizer-correctness-v2"
+        }
+      }
+    ],
+    "canonical": "false",
+    "kwargs": {},
+    "reader": "is_selection_v2"
+  },
+  {
+    "args": [
+      {
+        "budgets": {
+          "optimizer_contract_version": "optimizer-correctness-v2"
+        }
+      }
+    ],
+    "canonical": "null",
+    "kwargs": {},
+    "reader": "conditional_generation"
+  },
+  {
+    "args": [
+      {
+        "budgets": {
+          "optimizer_contract_version": "optimizer-correctness-v2"
+        }
+      }
+    ],
+    "canonical": "{\"conditional\":false,\"contract\":\"optimizer-correctness-v2\"}",
+    "kwargs": {},
+    "reader": "plan_version_contract"
+  },
+  {
+    "args": [
+      {
+        "budgets": {
+          "optimizer_contract_version": "optimizer-correctness-v2"
+        }
+      }
+    ],
+    "canonical": "null",
+    "kwargs": {},
+    "reader": "reuse_layout"
+  },
+  {
+    "args": [
+      {
+        "budgets": {
+          "optimizer_contract_version": "optimizer-correctness-v3"
+        }
+      }
+    ],
+    "canonical": "\"optimizer-correctness-v3\"",
+    "kwargs": {},
+    "reader": "optimizer_contract"
+  },
+  {
+    "args": [
+      {
+        "budgets": {
+          "optimizer_contract_version": "optimizer-correctness-v3"
+        }
+      }
+    ],
+    "canonical": "7",
+    "kwargs": {},
+    "reader": "optimizer_seed"
+  },
+  {
+    "args": [
+      {
+        "budgets": {
+          "optimizer_contract_version": "optimizer-correctness-v3"
+        }
+      }
+    ],
+    "canonical": "true",
+    "kwargs": {},
+    "reader": "is_workload_fidelity"
+  },
+  {
+    "args": [
+      {
+        "budgets": {
+          "optimizer_contract_version": "optimizer-correctness-v3"
+        }
+      }
+    ],
+    "canonical": "true",
+    "kwargs": {},
+    "reader": "is_context_chunking"
+  },
+  {
+    "args": [
+      {
+        "budgets": {
+          "optimizer_contract_version": "optimizer-correctness-v3"
+        }
+      }
+    ],
+    "canonical": "false",
+    "kwargs": {},
+    "reader": "is_task_metrics"
+  },
+  {
+    "args": [
+      {
+        "budgets": {
+          "optimizer_contract_version": "optimizer-correctness-v3"
+        }
+      }
+    ],
+    "canonical": "false",
+    "kwargs": {},
+    "reader": "is_conditional_workflows"
+  },
+  {
+    "args": [
+      {
+        "budgets": {
+          "optimizer_contract_version": "optimizer-correctness-v3"
+        }
+      }
+    ],
+    "canonical": "false",
+    "kwargs": {},
+    "reader": "is_evaluation_fidelity"
+  },
+  {
+    "args": [
+      {
+        "budgets": {
+          "optimizer_contract_version": "optimizer-correctness-v3"
+        }
+      }
+    ],
+    "canonical": "\"evaluation-semantics-v1\"",
+    "kwargs": {},
+    "reader": "evaluation_semantics"
+  },
+  {
+    "args": [
+      {
+        "budgets": {
+          "optimizer_contract_version": "optimizer-correctness-v3"
+        }
+      }
+    ],
+    "canonical": "false",
+    "kwargs": {},
+    "reader": "is_span_grounding"
+  },
+  {
+    "args": [
+      {
+        "budgets": {
+          "optimizer_contract_version": "optimizer-correctness-v3"
+        }
+      }
+    ],
+    "canonical": "null",
+    "kwargs": {},
+    "reader": "selection_contract"
+  },
+  {
+    "args": [
+      {
+        "budgets": {
+          "optimizer_contract_version": "optimizer-correctness-v3"
+        }
+      }
+    ],
+    "canonical": "null",
+    "kwargs": {},
+    "reader": "constraint_bounds"
+  },
+  {
+    "args": [
+      {
+        "budgets": {
+          "optimizer_contract_version": "optimizer-correctness-v3"
+        }
+      }
+    ],
+    "canonical": "null",
+    "kwargs": {},
+    "reader": "selection_uncertainty"
+  },
+  {
+    "args": [
+      {
+        "budgets": {
+          "optimizer_contract_version": "optimizer-correctness-v3"
+        }
+      }
+    ],
+    "canonical": "null",
+    "kwargs": {},
+    "reader": "constraint_guided_feedback"
+  },
+  {
+    "args": [
+      {
+        "budgets": {
+          "optimizer_contract_version": "optimizer-correctness-v3"
+        }
+      }
+    ],
+    "canonical": "null",
+    "kwargs": {},
+    "reader": "feedback_proposal"
+  },
+  {
+    "args": [
+      {
+        "budgets": {
+          "optimizer_contract_version": "optimizer-correctness-v3"
+        }
+      }
+    ],
+    "canonical": "null",
+    "kwargs": {},
+    "reader": "structural_proposal"
+  },
+  {
+    "args": [
+      {
+        "budgets": {
+          "optimizer_contract_version": "optimizer-correctness-v3"
+        }
+      }
+    ],
+    "canonical": "false",
+    "kwargs": {},
+    "reader": "strict_stage_schemas"
+  },
+  {
+    "args": [
+      {
+        "budgets": {
+          "optimizer_contract_version": "optimizer-correctness-v3"
+        }
+      }
+    ],
+    "canonical": "null",
+    "kwargs": {},
+    "reader": "span_recipes"
+  },
+  {
+    "args": [
+      {
+        "budgets": {
+          "optimizer_contract_version": "optimizer-correctness-v3"
+        }
+      }
+    ],
+    "canonical": "null",
+    "kwargs": {},
+    "reader": "instruction_envelope"
+  },
+  {
+    "args": [
+      {
+        "budgets": {
+          "optimizer_contract_version": "optimizer-correctness-v3"
+        }
+      }
+    ],
+    "canonical": "{}",
+    "kwargs": {},
+    "reader": "instruction_envelope_snapshot"
+  },
+  {
+    "args": [
+      {
+        "budgets": {
+          "optimizer_contract_version": "optimizer-correctness-v3"
+        }
+      }
+    ],
+    "canonical": "false",
+    "kwargs": {},
+    "reader": "is_selection_v2"
+  },
+  {
+    "args": [
+      {
+        "budgets": {
+          "optimizer_contract_version": "optimizer-correctness-v3"
+        }
+      }
+    ],
+    "canonical": "null",
+    "kwargs": {},
+    "reader": "conditional_generation"
+  },
+  {
+    "args": [
+      {
+        "budgets": {
+          "optimizer_contract_version": "optimizer-correctness-v3"
+        }
+      }
+    ],
+    "canonical": "{\"conditional\":false,\"contract\":\"optimizer-correctness-v3\"}",
+    "kwargs": {},
+    "reader": "plan_version_contract"
+  },
+  {
+    "args": [
+      {
+        "budgets": {
+          "optimizer_contract_version": "optimizer-correctness-v3"
+        }
+      }
+    ],
+    "canonical": "null",
+    "kwargs": {},
+    "reader": "reuse_layout"
+  },
+  {
+    "args": [
+      {
+        "budgets": {
+          "optimizer_contract_version": "optimizer-correctness-v4"
+        }
+      }
+    ],
+    "canonical": "\"optimizer-correctness-v4\"",
+    "kwargs": {},
+    "reader": "optimizer_contract"
+  },
+  {
+    "args": [
+      {
+        "budgets": {
+          "optimizer_contract_version": "optimizer-correctness-v4"
+        }
+      }
+    ],
+    "canonical": "7",
+    "kwargs": {},
+    "reader": "optimizer_seed"
+  },
+  {
+    "args": [
+      {
+        "budgets": {
+          "optimizer_contract_version": "optimizer-correctness-v4"
+        }
+      }
+    ],
+    "canonical": "true",
+    "kwargs": {},
+    "reader": "is_workload_fidelity"
+  },
+  {
+    "args": [
+      {
+        "budgets": {
+          "optimizer_contract_version": "optimizer-correctness-v4"
+        }
+      }
+    ],
+    "canonical": "true",
+    "kwargs": {},
+    "reader": "is_context_chunking"
+  },
+  {
+    "args": [
+      {
+        "budgets": {
+          "optimizer_contract_version": "optimizer-correctness-v4"
+        }
+      }
+    ],
+    "canonical": "true",
+    "kwargs": {},
+    "reader": "is_task_metrics"
+  },
+  {
+    "args": [
+      {
+        "budgets": {
+          "optimizer_contract_version": "optimizer-correctness-v4"
+        }
+      }
+    ],
+    "canonical": "false",
+    "kwargs": {},
+    "reader": "is_conditional_workflows"
+  },
+  {
+    "args": [
+      {
+        "budgets": {
+          "optimizer_contract_version": "optimizer-correctness-v4"
+        }
+      }
+    ],
+    "canonical": "false",
+    "kwargs": {},
+    "reader": "is_evaluation_fidelity"
+  },
+  {
+    "args": [
+      {
+        "budgets": {
+          "optimizer_contract_version": "optimizer-correctness-v4"
+        }
+      }
+    ],
+    "canonical": "\"evaluation-semantics-v1\"",
+    "kwargs": {},
+    "reader": "evaluation_semantics"
+  },
+  {
+    "args": [
+      {
+        "budgets": {
+          "optimizer_contract_version": "optimizer-correctness-v4"
+        }
+      }
+    ],
+    "canonical": "false",
+    "kwargs": {},
+    "reader": "is_span_grounding"
+  },
+  {
+    "args": [
+      {
+        "budgets": {
+          "optimizer_contract_version": "optimizer-correctness-v4"
+        }
+      }
+    ],
+    "canonical": "null",
+    "kwargs": {},
+    "reader": "selection_contract"
+  },
+  {
+    "args": [
+      {
+        "budgets": {
+          "optimizer_contract_version": "optimizer-correctness-v4"
+        }
+      }
+    ],
+    "canonical": "null",
+    "kwargs": {},
+    "reader": "constraint_bounds"
+  },
+  {
+    "args": [
+      {
+        "budgets": {
+          "optimizer_contract_version": "optimizer-correctness-v4"
+        }
+      }
+    ],
+    "canonical": "null",
+    "kwargs": {},
+    "reader": "selection_uncertainty"
+  },
+  {
+    "args": [
+      {
+        "budgets": {
+          "optimizer_contract_version": "optimizer-correctness-v4"
+        }
+      }
+    ],
+    "canonical": "null",
+    "kwargs": {},
+    "reader": "constraint_guided_feedback"
+  },
+  {
+    "args": [
+      {
+        "budgets": {
+          "optimizer_contract_version": "optimizer-correctness-v4"
+        }
+      }
+    ],
+    "canonical": "null",
+    "kwargs": {},
+    "reader": "feedback_proposal"
+  },
+  {
+    "args": [
+      {
+        "budgets": {
+          "optimizer_contract_version": "optimizer-correctness-v4"
+        }
+      }
+    ],
+    "canonical": "null",
+    "kwargs": {},
+    "reader": "structural_proposal"
+  },
+  {
+    "args": [
+      {
+        "budgets": {
+          "optimizer_contract_version": "optimizer-correctness-v4"
+        }
+      }
+    ],
+    "canonical": "false",
+    "kwargs": {},
+    "reader": "strict_stage_schemas"
+  },
+  {
+    "args": [
+      {
+        "budgets": {
+          "optimizer_contract_version": "optimizer-correctness-v4"
+        }
+      }
+    ],
+    "canonical": "null",
+    "kwargs": {},
+    "reader": "span_recipes"
+  },
+  {
+    "args": [
+      {
+        "budgets": {
+          "optimizer_contract_version": "optimizer-correctness-v4"
+        }
+      }
+    ],
+    "canonical": "null",
+    "kwargs": {},
+    "reader": "instruction_envelope"
+  },
+  {
+    "args": [
+      {
+        "budgets": {
+          "optimizer_contract_version": "optimizer-correctness-v4"
+        }
+      }
+    ],
+    "canonical": "{}",
+    "kwargs": {},
+    "reader": "instruction_envelope_snapshot"
+  },
+  {
+    "args": [
+      {
+        "budgets": {
+          "optimizer_contract_version": "optimizer-correctness-v4"
+        }
+      }
+    ],
+    "canonical": "false",
+    "kwargs": {},
+    "reader": "is_selection_v2"
+  },
+  {
+    "args": [
+      {
+        "budgets": {
+          "optimizer_contract_version": "optimizer-correctness-v4"
+        }
+      }
+    ],
+    "canonical": "null",
+    "kwargs": {},
+    "reader": "conditional_generation"
+  },
+  {
+    "args": [
+      {
+        "budgets": {
+          "optimizer_contract_version": "optimizer-correctness-v4"
+        }
+      }
+    ],
+    "canonical": "{\"conditional\":false,\"contract\":\"optimizer-correctness-v4\"}",
+    "kwargs": {},
+    "reader": "plan_version_contract"
+  },
+  {
+    "args": [
+      {
+        "budgets": {
+          "optimizer_contract_version": "optimizer-correctness-v4"
+        }
+      }
+    ],
+    "canonical": "\"task-dataset-v1\"",
+    "kwargs": {},
+    "reader": "reuse_layout"
+  },
+  {
+    "args": [
+      {
+        "budgets": {
+          "optimizer_contract_version": "optimizer-correctness-v5"
+        }
+      }
+    ],
+    "canonical": "\"optimizer-correctness-v5\"",
+    "kwargs": {},
+    "reader": "optimizer_contract"
+  },
+  {
+    "args": [
+      {
+        "budgets": {
+          "optimizer_contract_version": "optimizer-correctness-v5"
+        }
+      }
+    ],
+    "canonical": "7",
+    "kwargs": {},
+    "reader": "optimizer_seed"
+  },
+  {
+    "args": [
+      {
+        "budgets": {
+          "optimizer_contract_version": "optimizer-correctness-v5"
+        }
+      }
+    ],
+    "canonical": "true",
+    "kwargs": {},
+    "reader": "is_workload_fidelity"
+  },
+  {
+    "args": [
+      {
+        "budgets": {
+          "optimizer_contract_version": "optimizer-correctness-v5"
+        }
+      }
+    ],
+    "canonical": "true",
+    "kwargs": {},
+    "reader": "is_context_chunking"
+  },
+  {
+    "args": [
+      {
+        "budgets": {
+          "optimizer_contract_version": "optimizer-correctness-v5"
+        }
+      }
+    ],
+    "canonical": "true",
+    "kwargs": {},
+    "reader": "is_task_metrics"
+  },
+  {
+    "args": [
+      {
+        "budgets": {
+          "optimizer_contract_version": "optimizer-correctness-v5"
+        }
+      }
+    ],
+    "canonical": "true",
+    "kwargs": {},
+    "reader": "is_conditional_workflows"
+  },
+  {
+    "args": [
+      {
+        "budgets": {
+          "optimizer_contract_version": "optimizer-correctness-v5"
+        }
+      }
+    ],
+    "canonical": "false",
+    "kwargs": {},
+    "reader": "is_evaluation_fidelity"
+  },
+  {
+    "args": [
+      {
+        "budgets": {
+          "optimizer_contract_version": "optimizer-correctness-v5"
+        }
+      }
+    ],
+    "canonical": "\"evaluation-semantics-v1\"",
+    "kwargs": {},
+    "reader": "evaluation_semantics"
+  },
+  {
+    "args": [
+      {
+        "budgets": {
+          "optimizer_contract_version": "optimizer-correctness-v5"
+        }
+      }
+    ],
+    "canonical": "false",
+    "kwargs": {},
+    "reader": "is_span_grounding"
+  },
+  {
+    "args": [
+      {
+        "budgets": {
+          "optimizer_contract_version": "optimizer-correctness-v5"
+        }
+      }
+    ],
+    "canonical": "null",
+    "kwargs": {},
+    "reader": "selection_contract"
+  },
+  {
+    "args": [
+      {
+        "budgets": {
+          "optimizer_contract_version": "optimizer-correctness-v5"
+        }
+      }
+    ],
+    "canonical": "null",
+    "kwargs": {},
+    "reader": "constraint_bounds"
+  },
+  {
+    "args": [
+      {
+        "budgets": {
+          "optimizer_contract_version": "optimizer-correctness-v5"
+        }
+      }
+    ],
+    "canonical": "null",
+    "kwargs": {},
+    "reader": "selection_uncertainty"
+  },
+  {
+    "args": [
+      {
+        "budgets": {
+          "optimizer_contract_version": "optimizer-correctness-v5"
+        }
+      }
+    ],
+    "canonical": "null",
+    "kwargs": {},
+    "reader": "constraint_guided_feedback"
+  },
+  {
+    "args": [
+      {
+        "budgets": {
+          "optimizer_contract_version": "optimizer-correctness-v5"
+        }
+      }
+    ],
+    "canonical": "null",
+    "kwargs": {},
+    "reader": "feedback_proposal"
+  },
+  {
+    "args": [
+      {
+        "budgets": {
+          "optimizer_contract_version": "optimizer-correctness-v5"
+        }
+      }
+    ],
+    "canonical": "null",
+    "kwargs": {},
+    "reader": "structural_proposal"
+  },
+  {
+    "args": [
+      {
+        "budgets": {
+          "optimizer_contract_version": "optimizer-correctness-v5"
+        }
+      }
+    ],
+    "canonical": "false",
+    "kwargs": {},
+    "reader": "strict_stage_schemas"
+  },
+  {
+    "args": [
+      {
+        "budgets": {
+          "optimizer_contract_version": "optimizer-correctness-v5"
+        }
+      }
+    ],
+    "canonical": "null",
+    "kwargs": {},
+    "reader": "span_recipes"
+  },
+  {
+    "args": [
+      {
+        "budgets": {
+          "optimizer_contract_version": "optimizer-correctness-v5"
+        }
+      }
+    ],
+    "canonical": "null",
+    "kwargs": {},
+    "reader": "instruction_envelope"
+  },
+  {
+    "args": [
+      {
+        "budgets": {
+          "optimizer_contract_version": "optimizer-correctness-v5"
+        }
+      }
+    ],
+    "canonical": "{}",
+    "kwargs": {},
+    "reader": "instruction_envelope_snapshot"
+  },
+  {
+    "args": [
+      {
+        "budgets": {
+          "optimizer_contract_version": "optimizer-correctness-v5"
+        }
+      }
+    ],
+    "canonical": "false",
+    "kwargs": {},
+    "reader": "is_selection_v2"
+  },
+  {
+    "args": [
+      {
+        "budgets": {
+          "optimizer_contract_version": "optimizer-correctness-v5"
+        }
+      }
+    ],
+    "canonical": "null",
+    "kwargs": {},
+    "reader": "conditional_generation"
+  },
+  {
+    "args": [
+      {
+        "budgets": {
+          "optimizer_contract_version": "optimizer-correctness-v5"
+        }
+      }
+    ],
+    "canonical": "{\"conditional\":true,\"contract\":\"optimizer-correctness-v5\"}",
+    "kwargs": {},
+    "reader": "plan_version_contract"
+  },
+  {
+    "args": [
+      {
+        "budgets": {
+          "optimizer_contract_version": "optimizer-correctness-v5"
+        }
+      }
+    ],
+    "canonical": "\"task-dataset-v1\"",
+    "kwargs": {},
+    "reader": "reuse_layout"
+  },
+  {
+    "args": [
+      {
+        "budgets": {
+          "optimizer_contract_version": "optimizer-correctness-v6"
+        }
+      }
+    ],
+    "canonical": "\"optimizer-correctness-v6\"",
+    "kwargs": {},
+    "reader": "optimizer_contract"
+  },
+  {
+    "args": [
+      {
+        "budgets": {
+          "optimizer_contract_version": "optimizer-correctness-v6"
+        }
+      }
+    ],
+    "canonical": "7",
+    "kwargs": {},
+    "reader": "optimizer_seed"
+  },
+  {
+    "args": [
+      {
+        "budgets": {
+          "optimizer_contract_version": "optimizer-correctness-v6"
+        }
+      }
+    ],
+    "canonical": "true",
+    "kwargs": {},
+    "reader": "is_workload_fidelity"
+  },
+  {
+    "args": [
+      {
+        "budgets": {
+          "optimizer_contract_version": "optimizer-correctness-v6"
+        }
+      }
+    ],
+    "canonical": "true",
+    "kwargs": {},
+    "reader": "is_context_chunking"
+  },
+  {
+    "args": [
+      {
+        "budgets": {
+          "optimizer_contract_version": "optimizer-correctness-v6"
+        }
+      }
+    ],
+    "canonical": "true",
+    "kwargs": {},
+    "reader": "is_task_metrics"
+  },
+  {
+    "args": [
+      {
+        "budgets": {
+          "optimizer_contract_version": "optimizer-correctness-v6"
+        }
+      }
+    ],
+    "canonical": "false",
+    "kwargs": {},
+    "reader": "is_conditional_workflows"
+  },
+  {
+    "args": [
+      {
+        "budgets": {
+          "optimizer_contract_version": "optimizer-correctness-v6"
+        }
+      }
+    ],
+    "canonical": "true",
+    "kwargs": {},
+    "reader": "is_evaluation_fidelity"
+  },
+  {
+    "args": [
+      {
+        "budgets": {
+          "optimizer_contract_version": "optimizer-correctness-v6"
+        }
+      }
+    ],
+    "canonical": "\"evaluation-semantics-v2\"",
+    "kwargs": {},
+    "reader": "evaluation_semantics"
+  },
+  {
+    "args": [
+      {
+        "budgets": {
+          "optimizer_contract_version": "optimizer-correctness-v6"
+        }
+      }
+    ],
+    "canonical": "false",
+    "kwargs": {},
+    "reader": "is_span_grounding"
+  },
+  {
+    "args": [
+      {
+        "budgets": {
+          "optimizer_contract_version": "optimizer-correctness-v6"
+        }
+      }
+    ],
+    "canonical": "null",
+    "kwargs": {},
+    "reader": "selection_contract"
+  },
+  {
+    "args": [
+      {
+        "budgets": {
+          "optimizer_contract_version": "optimizer-correctness-v6"
+        }
+      }
+    ],
+    "canonical": "null",
+    "kwargs": {},
+    "reader": "constraint_bounds"
+  },
+  {
+    "args": [
+      {
+        "budgets": {
+          "optimizer_contract_version": "optimizer-correctness-v6"
+        }
+      }
+    ],
+    "canonical": "null",
+    "kwargs": {},
+    "reader": "selection_uncertainty"
+  },
+  {
+    "args": [
+      {
+        "budgets": {
+          "optimizer_contract_version": "optimizer-correctness-v6"
+        }
+      }
+    ],
+    "canonical": "null",
+    "kwargs": {},
+    "reader": "constraint_guided_feedback"
+  },
+  {
+    "args": [
+      {
+        "budgets": {
+          "optimizer_contract_version": "optimizer-correctness-v6"
+        }
+      }
+    ],
+    "canonical": "null",
+    "kwargs": {},
+    "reader": "feedback_proposal"
+  },
+  {
+    "args": [
+      {
+        "budgets": {
+          "optimizer_contract_version": "optimizer-correctness-v6"
+        }
+      }
+    ],
+    "canonical": "null",
+    "kwargs": {},
+    "reader": "structural_proposal"
+  },
+  {
+    "args": [
+      {
+        "budgets": {
+          "optimizer_contract_version": "optimizer-correctness-v6"
+        }
+      }
+    ],
+    "canonical": "false",
+    "kwargs": {},
+    "reader": "strict_stage_schemas"
+  },
+  {
+    "args": [
+      {
+        "budgets": {
+          "optimizer_contract_version": "optimizer-correctness-v6"
+        }
+      }
+    ],
+    "canonical": "null",
+    "kwargs": {},
+    "reader": "span_recipes"
+  },
+  {
+    "args": [
+      {
+        "budgets": {
+          "optimizer_contract_version": "optimizer-correctness-v6"
+        }
+      }
+    ],
+    "canonical": "null",
+    "kwargs": {},
+    "reader": "instruction_envelope"
+  },
+  {
+    "args": [
+      {
+        "budgets": {
+          "optimizer_contract_version": "optimizer-correctness-v6"
+        }
+      }
+    ],
+    "canonical": "{}",
+    "kwargs": {},
+    "reader": "instruction_envelope_snapshot"
+  },
+  {
+    "args": [
+      {
+        "budgets": {
+          "optimizer_contract_version": "optimizer-correctness-v6"
+        }
+      }
+    ],
+    "canonical": "false",
+    "kwargs": {},
+    "reader": "is_selection_v2"
+  },
+  {
+    "args": [
+      {
+        "budgets": {
+          "optimizer_contract_version": "optimizer-correctness-v6"
+        }
+      }
+    ],
+    "canonical": "null",
+    "kwargs": {},
+    "reader": "conditional_generation"
+  },
+  {
+    "args": [
+      {
+        "budgets": {
+          "optimizer_contract_version": "optimizer-correctness-v6"
+        }
+      }
+    ],
+    "canonical": "{\"conditional\":false,\"contract\":\"optimizer-correctness-v6\"}",
+    "kwargs": {},
+    "reader": "plan_version_contract"
+  },
+  {
+    "args": [
+      {
+        "budgets": {
+          "optimizer_contract_version": "optimizer-correctness-v6"
+        }
+      }
+    ],
+    "canonical": "\"task-dataset-v1\"",
+    "kwargs": {},
+    "reader": "reuse_layout"
+  },
+  {
+    "args": [
+      {
+        "budgets": {
+          "optimizer_contract_version": "optimizer-correctness-v7"
+        }
+      }
+    ],
+    "canonical": "\"optimizer-correctness-v7\"",
+    "kwargs": {},
+    "reader": "optimizer_contract"
+  },
+  {
+    "args": [
+      {
+        "budgets": {
+          "optimizer_contract_version": "optimizer-correctness-v7"
+        }
+      }
+    ],
+    "canonical": "7",
+    "kwargs": {},
+    "reader": "optimizer_seed"
+  },
+  {
+    "args": [
+      {
+        "budgets": {
+          "optimizer_contract_version": "optimizer-correctness-v7"
+        }
+      }
+    ],
+    "canonical": "true",
+    "kwargs": {},
+    "reader": "is_workload_fidelity"
+  },
+  {
+    "args": [
+      {
+        "budgets": {
+          "optimizer_contract_version": "optimizer-correctness-v7"
+        }
+      }
+    ],
+    "canonical": "true",
+    "kwargs": {},
+    "reader": "is_context_chunking"
+  },
+  {
+    "args": [
+      {
+        "budgets": {
+          "optimizer_contract_version": "optimizer-correctness-v7"
+        }
+      }
+    ],
+    "canonical": "true",
+    "kwargs": {},
+    "reader": "is_task_metrics"
+  },
+  {
+    "args": [
+      {
+        "budgets": {
+          "optimizer_contract_version": "optimizer-correctness-v7"
+        }
+      }
+    ],
+    "canonical": "false",
+    "kwargs": {},
+    "reader": "is_conditional_workflows"
+  },
+  {
+    "args": [
+      {
+        "budgets": {
+          "optimizer_contract_version": "optimizer-correctness-v7"
+        }
+      }
+    ],
+    "canonical": "true",
+    "kwargs": {},
+    "reader": "is_evaluation_fidelity"
+  },
+  {
+    "args": [
+      {
+        "budgets": {
+          "optimizer_contract_version": "optimizer-correctness-v7"
+        }
+      }
+    ],
+    "canonical": "\"evaluation-semantics-v2\"",
+    "kwargs": {},
+    "reader": "evaluation_semantics"
+  },
+  {
+    "args": [
+      {
+        "budgets": {
+          "optimizer_contract_version": "optimizer-correctness-v7"
+        }
+      }
+    ],
+    "canonical": "true",
+    "kwargs": {},
+    "reader": "is_span_grounding"
+  },
+  {
+    "args": [
+      {
+        "budgets": {
+          "optimizer_contract_version": "optimizer-correctness-v7"
+        }
+      }
+    ],
+    "canonical": "null",
+    "kwargs": {},
+    "reader": "selection_contract"
+  },
+  {
+    "args": [
+      {
+        "budgets": {
+          "optimizer_contract_version": "optimizer-correctness-v7"
+        }
+      }
+    ],
+    "canonical": "null",
+    "kwargs": {},
+    "reader": "constraint_bounds"
+  },
+  {
+    "args": [
+      {
+        "budgets": {
+          "optimizer_contract_version": "optimizer-correctness-v7"
+        }
+      }
+    ],
+    "canonical": "null",
+    "kwargs": {},
+    "reader": "selection_uncertainty"
+  },
+  {
+    "args": [
+      {
+        "budgets": {
+          "optimizer_contract_version": "optimizer-correctness-v7"
+        }
+      }
+    ],
+    "canonical": "null",
+    "kwargs": {},
+    "reader": "constraint_guided_feedback"
+  },
+  {
+    "args": [
+      {
+        "budgets": {
+          "optimizer_contract_version": "optimizer-correctness-v7"
+        }
+      }
+    ],
+    "canonical": "null",
+    "kwargs": {},
+    "reader": "feedback_proposal"
+  },
+  {
+    "args": [
+      {
+        "budgets": {
+          "optimizer_contract_version": "optimizer-correctness-v7"
+        }
+      }
+    ],
+    "canonical": "null",
+    "kwargs": {},
+    "reader": "structural_proposal"
+  },
+  {
+    "args": [
+      {
+        "budgets": {
+          "optimizer_contract_version": "optimizer-correctness-v7"
+        }
+      }
+    ],
+    "canonical": "false",
+    "kwargs": {},
+    "reader": "strict_stage_schemas"
+  },
+  {
+    "args": [
+      {
+        "budgets": {
+          "optimizer_contract_version": "optimizer-correctness-v7"
+        }
+      }
+    ],
+    "canonical": "null",
+    "kwargs": {},
+    "reader": "span_recipes"
+  },
+  {
+    "args": [
+      {
+        "budgets": {
+          "optimizer_contract_version": "optimizer-correctness-v7"
+        }
+      }
+    ],
+    "canonical": "null",
+    "kwargs": {},
+    "reader": "instruction_envelope"
+  },
+  {
+    "args": [
+      {
+        "budgets": {
+          "optimizer_contract_version": "optimizer-correctness-v7"
+        }
+      }
+    ],
+    "canonical": "{}",
+    "kwargs": {},
+    "reader": "instruction_envelope_snapshot"
+  },
+  {
+    "args": [
+      {
+        "budgets": {
+          "optimizer_contract_version": "optimizer-correctness-v7"
+        }
+      }
+    ],
+    "canonical": "false",
+    "kwargs": {},
+    "reader": "is_selection_v2"
+  },
+  {
+    "args": [
+      {
+        "budgets": {
+          "optimizer_contract_version": "optimizer-correctness-v7"
+        }
+      }
+    ],
+    "canonical": "null",
+    "kwargs": {},
+    "reader": "conditional_generation"
+  },
+  {
+    "args": [
+      {
+        "budgets": {
+          "optimizer_contract_version": "optimizer-correctness-v7"
+        }
+      }
+    ],
+    "canonical": "{\"conditional\":false,\"contract\":\"optimizer-correctness-v7\"}",
+    "kwargs": {},
+    "reader": "plan_version_contract"
+  },
+  {
+    "args": [
+      {
+        "budgets": {
+          "optimizer_contract_version": "optimizer-correctness-v7"
+        }
+      }
+    ],
+    "canonical": "\"task-dataset-v1\"",
+    "kwargs": {},
+    "reader": "reuse_layout"
+  },
+  {
+    "args": [
+      {
+        "budgets": {
+          "evaluation_semantics": "evaluation-semantics-v3",
+          "optimizer_contract_version": "optimizer-correctness-v8"
+        }
+      }
+    ],
+    "canonical": "\"optimizer-correctness-v8\"",
+    "kwargs": {},
+    "reader": "optimizer_contract"
+  },
+  {
+    "args": [
+      {
+        "budgets": {
+          "evaluation_semantics": "evaluation-semantics-v3",
+          "optimizer_contract_version": "optimizer-correctness-v8"
+        }
+      }
+    ],
+    "canonical": "7",
+    "kwargs": {},
+    "reader": "optimizer_seed"
+  },
+  {
+    "args": [
+      {
+        "budgets": {
+          "evaluation_semantics": "evaluation-semantics-v3",
+          "optimizer_contract_version": "optimizer-correctness-v8"
+        }
+      }
+    ],
+    "canonical": "true",
+    "kwargs": {},
+    "reader": "is_workload_fidelity"
+  },
+  {
+    "args": [
+      {
+        "budgets": {
+          "evaluation_semantics": "evaluation-semantics-v3",
+          "optimizer_contract_version": "optimizer-correctness-v8"
+        }
+      }
+    ],
+    "canonical": "true",
+    "kwargs": {},
+    "reader": "is_context_chunking"
+  },
+  {
+    "args": [
+      {
+        "budgets": {
+          "evaluation_semantics": "evaluation-semantics-v3",
+          "optimizer_contract_version": "optimizer-correctness-v8"
+        }
+      }
+    ],
+    "canonical": "true",
+    "kwargs": {},
+    "reader": "is_task_metrics"
+  },
+  {
+    "args": [
+      {
+        "budgets": {
+          "evaluation_semantics": "evaluation-semantics-v3",
+          "optimizer_contract_version": "optimizer-correctness-v8"
+        }
+      }
+    ],
+    "canonical": "false",
+    "kwargs": {},
+    "reader": "is_conditional_workflows"
+  },
+  {
+    "args": [
+      {
+        "budgets": {
+          "evaluation_semantics": "evaluation-semantics-v3",
+          "optimizer_contract_version": "optimizer-correctness-v8"
+        }
+      }
+    ],
+    "canonical": "true",
+    "kwargs": {},
+    "reader": "is_evaluation_fidelity"
+  },
+  {
+    "args": [
+      {
+        "budgets": {
+          "evaluation_semantics": "evaluation-semantics-v3",
+          "optimizer_contract_version": "optimizer-correctness-v8"
+        }
+      }
+    ],
+    "canonical": "\"evaluation-semantics-v3\"",
+    "kwargs": {},
+    "reader": "evaluation_semantics"
+  },
+  {
+    "args": [
+      {
+        "budgets": {
+          "evaluation_semantics": "evaluation-semantics-v3",
+          "optimizer_contract_version": "optimizer-correctness-v8"
+        }
+      }
+    ],
+    "canonical": "true",
+    "kwargs": {},
+    "reader": "is_span_grounding"
+  },
+  {
+    "args": [
+      {
+        "budgets": {
+          "evaluation_semantics": "evaluation-semantics-v3",
+          "optimizer_contract_version": "optimizer-correctness-v8"
+        }
+      }
+    ],
+    "canonical": "null",
+    "kwargs": {},
+    "reader": "selection_contract"
+  },
+  {
+    "args": [
+      {
+        "budgets": {
+          "evaluation_semantics": "evaluation-semantics-v3",
+          "optimizer_contract_version": "optimizer-correctness-v8"
+        }
+      }
+    ],
+    "canonical": "null",
+    "kwargs": {},
+    "reader": "constraint_bounds"
+  },
+  {
+    "args": [
+      {
+        "budgets": {
+          "evaluation_semantics": "evaluation-semantics-v3",
+          "optimizer_contract_version": "optimizer-correctness-v8"
+        }
+      }
+    ],
+    "canonical": "null",
+    "kwargs": {},
+    "reader": "selection_uncertainty"
+  },
+  {
+    "args": [
+      {
+        "budgets": {
+          "evaluation_semantics": "evaluation-semantics-v3",
+          "optimizer_contract_version": "optimizer-correctness-v8"
+        }
+      }
+    ],
+    "canonical": "null",
+    "kwargs": {},
+    "reader": "constraint_guided_feedback"
+  },
+  {
+    "args": [
+      {
+        "budgets": {
+          "evaluation_semantics": "evaluation-semantics-v3",
+          "optimizer_contract_version": "optimizer-correctness-v8"
+        }
+      }
+    ],
+    "canonical": "null",
+    "kwargs": {},
+    "reader": "feedback_proposal"
+  },
+  {
+    "args": [
+      {
+        "budgets": {
+          "evaluation_semantics": "evaluation-semantics-v3",
+          "optimizer_contract_version": "optimizer-correctness-v8"
+        }
+      }
+    ],
+    "canonical": "null",
+    "kwargs": {},
+    "reader": "structural_proposal"
+  },
+  {
+    "args": [
+      {
+        "budgets": {
+          "evaluation_semantics": "evaluation-semantics-v3",
+          "optimizer_contract_version": "optimizer-correctness-v8"
+        }
+      }
+    ],
+    "canonical": "false",
+    "kwargs": {},
+    "reader": "strict_stage_schemas"
+  },
+  {
+    "args": [
+      {
+        "budgets": {
+          "evaluation_semantics": "evaluation-semantics-v3",
+          "optimizer_contract_version": "optimizer-correctness-v8"
+        }
+      }
+    ],
+    "canonical": "null",
+    "kwargs": {},
+    "reader": "span_recipes"
+  },
+  {
+    "args": [
+      {
+        "budgets": {
+          "evaluation_semantics": "evaluation-semantics-v3",
+          "optimizer_contract_version": "optimizer-correctness-v8"
+        }
+      }
+    ],
+    "canonical": "null",
+    "kwargs": {},
+    "reader": "instruction_envelope"
+  },
+  {
+    "args": [
+      {
+        "budgets": {
+          "evaluation_semantics": "evaluation-semantics-v3",
+          "optimizer_contract_version": "optimizer-correctness-v8"
+        }
+      }
+    ],
+    "canonical": "{}",
+    "kwargs": {},
+    "reader": "instruction_envelope_snapshot"
+  },
+  {
+    "args": [
+      {
+        "budgets": {
+          "evaluation_semantics": "evaluation-semantics-v3",
+          "optimizer_contract_version": "optimizer-correctness-v8"
+        }
+      }
+    ],
+    "canonical": "false",
+    "kwargs": {},
+    "reader": "is_selection_v2"
+  },
+  {
+    "args": [
+      {
+        "budgets": {
+          "evaluation_semantics": "evaluation-semantics-v3",
+          "optimizer_contract_version": "optimizer-correctness-v8"
+        }
+      }
+    ],
+    "canonical": "null",
+    "kwargs": {},
+    "reader": "conditional_generation"
+  },
+  {
+    "args": [
+      {
+        "budgets": {
+          "evaluation_semantics": "evaluation-semantics-v3",
+          "optimizer_contract_version": "optimizer-correctness-v8"
+        }
+      }
+    ],
+    "canonical": "{\"conditional\":false,\"contract\":\"optimizer-correctness-v8\"}",
+    "kwargs": {},
+    "reader": "plan_version_contract"
+  },
+  {
+    "args": [
+      {
+        "budgets": {
+          "evaluation_semantics": "evaluation-semantics-v3",
+          "optimizer_contract_version": "optimizer-correctness-v8"
+        }
+      }
+    ],
+    "canonical": "\"task-dataset-v1\"",
+    "kwargs": {},
+    "reader": "reuse_layout"
+  },
+  {
+    "args": [
+      {
+        "budgets": {
+          "conditional_generation": "conditional-generation-v2",
+          "conditional_workflows_enabled": true,
+          "constraint_bounds": "constraint-bounds-v1",
+          "constraint_guided_feedback": "constraint-guided-feedback-v1",
+          "evaluation_semantics": "evaluation-semantics-v3",
+          "execution_policy": "comparison-report-v1",
+          "feedback_proposal": "feedback-proposal-v3",
+          "instruction_envelope": "instruction-envelope-v1",
+          "optimizer_contract_version": "optimizer-correctness-v8",
+          "optimizer_seed": 1729,
+          "selection_contract": "report-selection-v2",
+          "selection_uncertainty": "selection-uncertainty-v1",
+          "span_recipes": "span-recipes-v3",
+          "structural_proposal": "structural-proposal-v4",
+          "task_metrics_enabled": true
+        }
+      }
+    ],
+    "canonical": "\"optimizer-correctness-v8\"",
+    "kwargs": {},
+    "reader": "optimizer_contract"
+  },
+  {
+    "args": [
+      {
+        "budgets": {
+          "conditional_generation": "conditional-generation-v2",
+          "conditional_workflows_enabled": true,
+          "constraint_bounds": "constraint-bounds-v1",
+          "constraint_guided_feedback": "constraint-guided-feedback-v1",
+          "evaluation_semantics": "evaluation-semantics-v3",
+          "execution_policy": "comparison-report-v1",
+          "feedback_proposal": "feedback-proposal-v3",
+          "instruction_envelope": "instruction-envelope-v1",
+          "optimizer_contract_version": "optimizer-correctness-v8",
+          "optimizer_seed": 1729,
+          "selection_contract": "report-selection-v2",
+          "selection_uncertainty": "selection-uncertainty-v1",
+          "span_recipes": "span-recipes-v3",
+          "structural_proposal": "structural-proposal-v4",
+          "task_metrics_enabled": true
+        }
+      }
+    ],
+    "canonical": "1729",
+    "kwargs": {},
+    "reader": "optimizer_seed"
+  },
+  {
+    "args": [
+      {
+        "budgets": {
+          "conditional_generation": "conditional-generation-v2",
+          "conditional_workflows_enabled": true,
+          "constraint_bounds": "constraint-bounds-v1",
+          "constraint_guided_feedback": "constraint-guided-feedback-v1",
+          "evaluation_semantics": "evaluation-semantics-v3",
+          "execution_policy": "comparison-report-v1",
+          "feedback_proposal": "feedback-proposal-v3",
+          "instruction_envelope": "instruction-envelope-v1",
+          "optimizer_contract_version": "optimizer-correctness-v8",
+          "optimizer_seed": 1729,
+          "selection_contract": "report-selection-v2",
+          "selection_uncertainty": "selection-uncertainty-v1",
+          "span_recipes": "span-recipes-v3",
+          "structural_proposal": "structural-proposal-v4",
+          "task_metrics_enabled": true
+        }
+      }
+    ],
+    "canonical": "true",
+    "kwargs": {},
+    "reader": "is_workload_fidelity"
+  },
+  {
+    "args": [
+      {
+        "budgets": {
+          "conditional_generation": "conditional-generation-v2",
+          "conditional_workflows_enabled": true,
+          "constraint_bounds": "constraint-bounds-v1",
+          "constraint_guided_feedback": "constraint-guided-feedback-v1",
+          "evaluation_semantics": "evaluation-semantics-v3",
+          "execution_policy": "comparison-report-v1",
+          "feedback_proposal": "feedback-proposal-v3",
+          "instruction_envelope": "instruction-envelope-v1",
+          "optimizer_contract_version": "optimizer-correctness-v8",
+          "optimizer_seed": 1729,
+          "selection_contract": "report-selection-v2",
+          "selection_uncertainty": "selection-uncertainty-v1",
+          "span_recipes": "span-recipes-v3",
+          "structural_proposal": "structural-proposal-v4",
+          "task_metrics_enabled": true
+        }
+      }
+    ],
+    "canonical": "true",
+    "kwargs": {},
+    "reader": "is_context_chunking"
+  },
+  {
+    "args": [
+      {
+        "budgets": {
+          "conditional_generation": "conditional-generation-v2",
+          "conditional_workflows_enabled": true,
+          "constraint_bounds": "constraint-bounds-v1",
+          "constraint_guided_feedback": "constraint-guided-feedback-v1",
+          "evaluation_semantics": "evaluation-semantics-v3",
+          "execution_policy": "comparison-report-v1",
+          "feedback_proposal": "feedback-proposal-v3",
+          "instruction_envelope": "instruction-envelope-v1",
+          "optimizer_contract_version": "optimizer-correctness-v8",
+          "optimizer_seed": 1729,
+          "selection_contract": "report-selection-v2",
+          "selection_uncertainty": "selection-uncertainty-v1",
+          "span_recipes": "span-recipes-v3",
+          "structural_proposal": "structural-proposal-v4",
+          "task_metrics_enabled": true
+        }
+      }
+    ],
+    "canonical": "true",
+    "kwargs": {},
+    "reader": "is_task_metrics"
+  },
+  {
+    "args": [
+      {
+        "budgets": {
+          "conditional_generation": "conditional-generation-v2",
+          "conditional_workflows_enabled": true,
+          "constraint_bounds": "constraint-bounds-v1",
+          "constraint_guided_feedback": "constraint-guided-feedback-v1",
+          "evaluation_semantics": "evaluation-semantics-v3",
+          "execution_policy": "comparison-report-v1",
+          "feedback_proposal": "feedback-proposal-v3",
+          "instruction_envelope": "instruction-envelope-v1",
+          "optimizer_contract_version": "optimizer-correctness-v8",
+          "optimizer_seed": 1729,
+          "selection_contract": "report-selection-v2",
+          "selection_uncertainty": "selection-uncertainty-v1",
+          "span_recipes": "span-recipes-v3",
+          "structural_proposal": "structural-proposal-v4",
+          "task_metrics_enabled": true
+        }
+      }
+    ],
+    "canonical": "true",
+    "kwargs": {},
+    "reader": "is_conditional_workflows"
+  },
+  {
+    "args": [
+      {
+        "budgets": {
+          "conditional_generation": "conditional-generation-v2",
+          "conditional_workflows_enabled": true,
+          "constraint_bounds": "constraint-bounds-v1",
+          "constraint_guided_feedback": "constraint-guided-feedback-v1",
+          "evaluation_semantics": "evaluation-semantics-v3",
+          "execution_policy": "comparison-report-v1",
+          "feedback_proposal": "feedback-proposal-v3",
+          "instruction_envelope": "instruction-envelope-v1",
+          "optimizer_contract_version": "optimizer-correctness-v8",
+          "optimizer_seed": 1729,
+          "selection_contract": "report-selection-v2",
+          "selection_uncertainty": "selection-uncertainty-v1",
+          "span_recipes": "span-recipes-v3",
+          "structural_proposal": "structural-proposal-v4",
+          "task_metrics_enabled": true
+        }
+      }
+    ],
+    "canonical": "true",
+    "kwargs": {},
+    "reader": "is_evaluation_fidelity"
+  },
+  {
+    "args": [
+      {
+        "budgets": {
+          "conditional_generation": "conditional-generation-v2",
+          "conditional_workflows_enabled": true,
+          "constraint_bounds": "constraint-bounds-v1",
+          "constraint_guided_feedback": "constraint-guided-feedback-v1",
+          "evaluation_semantics": "evaluation-semantics-v3",
+          "execution_policy": "comparison-report-v1",
+          "feedback_proposal": "feedback-proposal-v3",
+          "instruction_envelope": "instruction-envelope-v1",
+          "optimizer_contract_version": "optimizer-correctness-v8",
+          "optimizer_seed": 1729,
+          "selection_contract": "report-selection-v2",
+          "selection_uncertainty": "selection-uncertainty-v1",
+          "span_recipes": "span-recipes-v3",
+          "structural_proposal": "structural-proposal-v4",
+          "task_metrics_enabled": true
+        }
+      }
+    ],
+    "canonical": "\"evaluation-semantics-v3\"",
+    "kwargs": {},
+    "reader": "evaluation_semantics"
+  },
+  {
+    "args": [
+      {
+        "budgets": {
+          "conditional_generation": "conditional-generation-v2",
+          "conditional_workflows_enabled": true,
+          "constraint_bounds": "constraint-bounds-v1",
+          "constraint_guided_feedback": "constraint-guided-feedback-v1",
+          "evaluation_semantics": "evaluation-semantics-v3",
+          "execution_policy": "comparison-report-v1",
+          "feedback_proposal": "feedback-proposal-v3",
+          "instruction_envelope": "instruction-envelope-v1",
+          "optimizer_contract_version": "optimizer-correctness-v8",
+          "optimizer_seed": 1729,
+          "selection_contract": "report-selection-v2",
+          "selection_uncertainty": "selection-uncertainty-v1",
+          "span_recipes": "span-recipes-v3",
+          "structural_proposal": "structural-proposal-v4",
+          "task_metrics_enabled": true
+        }
+      }
+    ],
+    "canonical": "true",
+    "kwargs": {},
+    "reader": "is_span_grounding"
+  },
+  {
+    "args": [
+      {
+        "budgets": {
+          "conditional_generation": "conditional-generation-v2",
+          "conditional_workflows_enabled": true,
+          "constraint_bounds": "constraint-bounds-v1",
+          "constraint_guided_feedback": "constraint-guided-feedback-v1",
+          "evaluation_semantics": "evaluation-semantics-v3",
+          "execution_policy": "comparison-report-v1",
+          "feedback_proposal": "feedback-proposal-v3",
+          "instruction_envelope": "instruction-envelope-v1",
+          "optimizer_contract_version": "optimizer-correctness-v8",
+          "optimizer_seed": 1729,
+          "selection_contract": "report-selection-v2",
+          "selection_uncertainty": "selection-uncertainty-v1",
+          "span_recipes": "span-recipes-v3",
+          "structural_proposal": "structural-proposal-v4",
+          "task_metrics_enabled": true
+        }
+      }
+    ],
+    "canonical": "\"report-selection-v2\"",
+    "kwargs": {},
+    "reader": "selection_contract"
+  },
+  {
+    "args": [
+      {
+        "budgets": {
+          "conditional_generation": "conditional-generation-v2",
+          "conditional_workflows_enabled": true,
+          "constraint_bounds": "constraint-bounds-v1",
+          "constraint_guided_feedback": "constraint-guided-feedback-v1",
+          "evaluation_semantics": "evaluation-semantics-v3",
+          "execution_policy": "comparison-report-v1",
+          "feedback_proposal": "feedback-proposal-v3",
+          "instruction_envelope": "instruction-envelope-v1",
+          "optimizer_contract_version": "optimizer-correctness-v8",
+          "optimizer_seed": 1729,
+          "selection_contract": "report-selection-v2",
+          "selection_uncertainty": "selection-uncertainty-v1",
+          "span_recipes": "span-recipes-v3",
+          "structural_proposal": "structural-proposal-v4",
+          "task_metrics_enabled": true
+        }
+      }
+    ],
+    "canonical": "\"constraint-bounds-v1\"",
+    "kwargs": {},
+    "reader": "constraint_bounds"
+  },
+  {
+    "args": [
+      {
+        "budgets": {
+          "conditional_generation": "conditional-generation-v2",
+          "conditional_workflows_enabled": true,
+          "constraint_bounds": "constraint-bounds-v1",
+          "constraint_guided_feedback": "constraint-guided-feedback-v1",
+          "evaluation_semantics": "evaluation-semantics-v3",
+          "execution_policy": "comparison-report-v1",
+          "feedback_proposal": "feedback-proposal-v3",
+          "instruction_envelope": "instruction-envelope-v1",
+          "optimizer_contract_version": "optimizer-correctness-v8",
+          "optimizer_seed": 1729,
+          "selection_contract": "report-selection-v2",
+          "selection_uncertainty": "selection-uncertainty-v1",
+          "span_recipes": "span-recipes-v3",
+          "structural_proposal": "structural-proposal-v4",
+          "task_metrics_enabled": true
+        }
+      }
+    ],
+    "canonical": "\"selection-uncertainty-v1\"",
+    "kwargs": {},
+    "reader": "selection_uncertainty"
+  },
+  {
+    "args": [
+      {
+        "budgets": {
+          "conditional_generation": "conditional-generation-v2",
+          "conditional_workflows_enabled": true,
+          "constraint_bounds": "constraint-bounds-v1",
+          "constraint_guided_feedback": "constraint-guided-feedback-v1",
+          "evaluation_semantics": "evaluation-semantics-v3",
+          "execution_policy": "comparison-report-v1",
+          "feedback_proposal": "feedback-proposal-v3",
+          "instruction_envelope": "instruction-envelope-v1",
+          "optimizer_contract_version": "optimizer-correctness-v8",
+          "optimizer_seed": 1729,
+          "selection_contract": "report-selection-v2",
+          "selection_uncertainty": "selection-uncertainty-v1",
+          "span_recipes": "span-recipes-v3",
+          "structural_proposal": "structural-proposal-v4",
+          "task_metrics_enabled": true
+        }
+      }
+    ],
+    "canonical": "\"constraint-guided-feedback-v1\"",
+    "kwargs": {},
+    "reader": "constraint_guided_feedback"
+  },
+  {
+    "args": [
+      {
+        "budgets": {
+          "conditional_generation": "conditional-generation-v2",
+          "conditional_workflows_enabled": true,
+          "constraint_bounds": "constraint-bounds-v1",
+          "constraint_guided_feedback": "constraint-guided-feedback-v1",
+          "evaluation_semantics": "evaluation-semantics-v3",
+          "execution_policy": "comparison-report-v1",
+          "feedback_proposal": "feedback-proposal-v3",
+          "instruction_envelope": "instruction-envelope-v1",
+          "optimizer_contract_version": "optimizer-correctness-v8",
+          "optimizer_seed": 1729,
+          "selection_contract": "report-selection-v2",
+          "selection_uncertainty": "selection-uncertainty-v1",
+          "span_recipes": "span-recipes-v3",
+          "structural_proposal": "structural-proposal-v4",
+          "task_metrics_enabled": true
+        }
+      }
+    ],
+    "canonical": "\"feedback-proposal-v3\"",
+    "kwargs": {},
+    "reader": "feedback_proposal"
+  },
+  {
+    "args": [
+      {
+        "budgets": {
+          "conditional_generation": "conditional-generation-v2",
+          "conditional_workflows_enabled": true,
+          "constraint_bounds": "constraint-bounds-v1",
+          "constraint_guided_feedback": "constraint-guided-feedback-v1",
+          "evaluation_semantics": "evaluation-semantics-v3",
+          "execution_policy": "comparison-report-v1",
+          "feedback_proposal": "feedback-proposal-v3",
+          "instruction_envelope": "instruction-envelope-v1",
+          "optimizer_contract_version": "optimizer-correctness-v8",
+          "optimizer_seed": 1729,
+          "selection_contract": "report-selection-v2",
+          "selection_uncertainty": "selection-uncertainty-v1",
+          "span_recipes": "span-recipes-v3",
+          "structural_proposal": "structural-proposal-v4",
+          "task_metrics_enabled": true
+        }
+      }
+    ],
+    "canonical": "\"structural-proposal-v4\"",
+    "kwargs": {},
+    "reader": "structural_proposal"
+  },
+  {
+    "args": [
+      {
+        "budgets": {
+          "conditional_generation": "conditional-generation-v2",
+          "conditional_workflows_enabled": true,
+          "constraint_bounds": "constraint-bounds-v1",
+          "constraint_guided_feedback": "constraint-guided-feedback-v1",
+          "evaluation_semantics": "evaluation-semantics-v3",
+          "execution_policy": "comparison-report-v1",
+          "feedback_proposal": "feedback-proposal-v3",
+          "instruction_envelope": "instruction-envelope-v1",
+          "optimizer_contract_version": "optimizer-correctness-v8",
+          "optimizer_seed": 1729,
+          "selection_contract": "report-selection-v2",
+          "selection_uncertainty": "selection-uncertainty-v1",
+          "span_recipes": "span-recipes-v3",
+          "structural_proposal": "structural-proposal-v4",
+          "task_metrics_enabled": true
+        }
+      }
+    ],
+    "canonical": "true",
+    "kwargs": {},
+    "reader": "strict_stage_schemas"
+  },
+  {
+    "args": [
+      {
+        "budgets": {
+          "conditional_generation": "conditional-generation-v2",
+          "conditional_workflows_enabled": true,
+          "constraint_bounds": "constraint-bounds-v1",
+          "constraint_guided_feedback": "constraint-guided-feedback-v1",
+          "evaluation_semantics": "evaluation-semantics-v3",
+          "execution_policy": "comparison-report-v1",
+          "feedback_proposal": "feedback-proposal-v3",
+          "instruction_envelope": "instruction-envelope-v1",
+          "optimizer_contract_version": "optimizer-correctness-v8",
+          "optimizer_seed": 1729,
+          "selection_contract": "report-selection-v2",
+          "selection_uncertainty": "selection-uncertainty-v1",
+          "span_recipes": "span-recipes-v3",
+          "structural_proposal": "structural-proposal-v4",
+          "task_metrics_enabled": true
+        }
+      }
+    ],
+    "canonical": "\"span-recipes-v3\"",
+    "kwargs": {},
+    "reader": "span_recipes"
+  },
+  {
+    "args": [
+      {
+        "budgets": {
+          "conditional_generation": "conditional-generation-v2",
+          "conditional_workflows_enabled": true,
+          "constraint_bounds": "constraint-bounds-v1",
+          "constraint_guided_feedback": "constraint-guided-feedback-v1",
+          "evaluation_semantics": "evaluation-semantics-v3",
+          "execution_policy": "comparison-report-v1",
+          "feedback_proposal": "feedback-proposal-v3",
+          "instruction_envelope": "instruction-envelope-v1",
+          "optimizer_contract_version": "optimizer-correctness-v8",
+          "optimizer_seed": 1729,
+          "selection_contract": "report-selection-v2",
+          "selection_uncertainty": "selection-uncertainty-v1",
+          "span_recipes": "span-recipes-v3",
+          "structural_proposal": "structural-proposal-v4",
+          "task_metrics_enabled": true
+        }
+      }
+    ],
+    "canonical": "\"instruction-envelope-v1\"",
+    "kwargs": {},
+    "reader": "instruction_envelope"
+  },
+  {
+    "args": [
+      {
+        "budgets": {
+          "conditional_generation": "conditional-generation-v2",
+          "conditional_workflows_enabled": true,
+          "constraint_bounds": "constraint-bounds-v1",
+          "constraint_guided_feedback": "constraint-guided-feedback-v1",
+          "evaluation_semantics": "evaluation-semantics-v3",
+          "execution_policy": "comparison-report-v1",
+          "feedback_proposal": "feedback-proposal-v3",
+          "instruction_envelope": "instruction-envelope-v1",
+          "optimizer_contract_version": "optimizer-correctness-v8",
+          "optimizer_seed": 1729,
+          "selection_contract": "report-selection-v2",
+          "selection_uncertainty": "selection-uncertainty-v1",
+          "span_recipes": "span-recipes-v3",
+          "structural_proposal": "structural-proposal-v4",
+          "task_metrics_enabled": true
+        }
+      }
+    ],
+    "canonical": "{\"instruction_envelope\":\"instruction-envelope-v1\"}",
+    "kwargs": {},
+    "reader": "instruction_envelope_snapshot"
+  },
+  {
+    "args": [
+      {
+        "budgets": {
+          "conditional_generation": "conditional-generation-v2",
+          "conditional_workflows_enabled": true,
+          "constraint_bounds": "constraint-bounds-v1",
+          "constraint_guided_feedback": "constraint-guided-feedback-v1",
+          "evaluation_semantics": "evaluation-semantics-v3",
+          "execution_policy": "comparison-report-v1",
+          "feedback_proposal": "feedback-proposal-v3",
+          "instruction_envelope": "instruction-envelope-v1",
+          "optimizer_contract_version": "optimizer-correctness-v8",
+          "optimizer_seed": 1729,
+          "selection_contract": "report-selection-v2",
+          "selection_uncertainty": "selection-uncertainty-v1",
+          "span_recipes": "span-recipes-v3",
+          "structural_proposal": "structural-proposal-v4",
+          "task_metrics_enabled": true
+        }
+      }
+    ],
+    "canonical": "true",
+    "kwargs": {},
+    "reader": "is_selection_v2"
+  },
+  {
+    "args": [
+      {
+        "budgets": {
+          "conditional_generation": "conditional-generation-v2",
+          "conditional_workflows_enabled": true,
+          "constraint_bounds": "constraint-bounds-v1",
+          "constraint_guided_feedback": "constraint-guided-feedback-v1",
+          "evaluation_semantics": "evaluation-semantics-v3",
+          "execution_policy": "comparison-report-v1",
+          "feedback_proposal": "feedback-proposal-v3",
+          "instruction_envelope": "instruction-envelope-v1",
+          "optimizer_contract_version": "optimizer-correctness-v8",
+          "optimizer_seed": 1729,
+          "selection_contract": "report-selection-v2",
+          "selection_uncertainty": "selection-uncertainty-v1",
+          "span_recipes": "span-recipes-v3",
+          "structural_proposal": "structural-proposal-v4",
+          "task_metrics_enabled": true
+        }
+      }
+    ],
+    "canonical": "\"conditional-generation-v2\"",
+    "kwargs": {},
+    "reader": "conditional_generation"
+  },
+  {
+    "args": [
+      {
+        "budgets": {
+          "conditional_generation": "conditional-generation-v2",
+          "conditional_workflows_enabled": true,
+          "constraint_bounds": "constraint-bounds-v1",
+          "constraint_guided_feedback": "constraint-guided-feedback-v1",
+          "evaluation_semantics": "evaluation-semantics-v3",
+          "execution_policy": "comparison-report-v1",
+          "feedback_proposal": "feedback-proposal-v3",
+          "instruction_envelope": "instruction-envelope-v1",
+          "optimizer_contract_version": "optimizer-correctness-v8",
+          "optimizer_seed": 1729,
+          "selection_contract": "report-selection-v2",
+          "selection_uncertainty": "selection-uncertainty-v1",
+          "span_recipes": "span-recipes-v3",
+          "structural_proposal": "structural-proposal-v4",
+          "task_metrics_enabled": true
+        }
+      }
+    ],
+    "canonical": "{\"conditional\":true,\"contract\":\"optimizer-correctness-v8\"}",
+    "kwargs": {},
+    "reader": "plan_version_contract"
+  },
+  {
+    "args": [
+      {
+        "budgets": {
+          "conditional_generation": "conditional-generation-v2",
+          "conditional_workflows_enabled": true,
+          "constraint_bounds": "constraint-bounds-v1",
+          "constraint_guided_feedback": "constraint-guided-feedback-v1",
+          "evaluation_semantics": "evaluation-semantics-v3",
+          "execution_policy": "comparison-report-v1",
+          "feedback_proposal": "feedback-proposal-v3",
+          "instruction_envelope": "instruction-envelope-v1",
+          "optimizer_contract_version": "optimizer-correctness-v8",
+          "optimizer_seed": 1729,
+          "selection_contract": "report-selection-v2",
+          "selection_uncertainty": "selection-uncertainty-v1",
+          "span_recipes": "span-recipes-v3",
+          "structural_proposal": "structural-proposal-v4",
+          "task_metrics_enabled": true
+        }
+      }
+    ],
+    "canonical": "\"task-dataset-v1\"",
+    "kwargs": {},
+    "reader": "reuse_layout"
+  },
+  {
+    "args": [
+      {
+        "budgets": {
+          "conditional_generation": "conditional-generation-v2",
+          "conditional_workflows_enabled": false,
+          "constraint_bounds": "constraint-bounds-v1",
+          "constraint_guided_feedback": "constraint-guided-feedback-v1",
+          "evaluation_semantics": "evaluation-semantics-v3",
+          "execution_policy": "comparison-report-v1",
+          "feedback_proposal": "feedback-proposal-v3",
+          "instruction_envelope": "instruction-envelope-v1",
+          "optimizer_contract_version": "optimizer-correctness-v8",
+          "optimizer_seed": 1729,
+          "selection_contract": "report-selection-v2",
+          "selection_uncertainty": "selection-uncertainty-v1",
+          "span_recipes": "span-recipes-v3",
+          "structural_proposal": "structural-proposal-v4",
+          "task_metrics_enabled": false
+        }
+      }
+    ],
+    "canonical": "\"optimizer-correctness-v8\"",
+    "kwargs": {},
+    "reader": "optimizer_contract"
+  },
+  {
+    "args": [
+      {
+        "budgets": {
+          "conditional_generation": "conditional-generation-v2",
+          "conditional_workflows_enabled": false,
+          "constraint_bounds": "constraint-bounds-v1",
+          "constraint_guided_feedback": "constraint-guided-feedback-v1",
+          "evaluation_semantics": "evaluation-semantics-v3",
+          "execution_policy": "comparison-report-v1",
+          "feedback_proposal": "feedback-proposal-v3",
+          "instruction_envelope": "instruction-envelope-v1",
+          "optimizer_contract_version": "optimizer-correctness-v8",
+          "optimizer_seed": 1729,
+          "selection_contract": "report-selection-v2",
+          "selection_uncertainty": "selection-uncertainty-v1",
+          "span_recipes": "span-recipes-v3",
+          "structural_proposal": "structural-proposal-v4",
+          "task_metrics_enabled": false
+        }
+      }
+    ],
+    "canonical": "1729",
+    "kwargs": {},
+    "reader": "optimizer_seed"
+  },
+  {
+    "args": [
+      {
+        "budgets": {
+          "conditional_generation": "conditional-generation-v2",
+          "conditional_workflows_enabled": false,
+          "constraint_bounds": "constraint-bounds-v1",
+          "constraint_guided_feedback": "constraint-guided-feedback-v1",
+          "evaluation_semantics": "evaluation-semantics-v3",
+          "execution_policy": "comparison-report-v1",
+          "feedback_proposal": "feedback-proposal-v3",
+          "instruction_envelope": "instruction-envelope-v1",
+          "optimizer_contract_version": "optimizer-correctness-v8",
+          "optimizer_seed": 1729,
+          "selection_contract": "report-selection-v2",
+          "selection_uncertainty": "selection-uncertainty-v1",
+          "span_recipes": "span-recipes-v3",
+          "structural_proposal": "structural-proposal-v4",
+          "task_metrics_enabled": false
+        }
+      }
+    ],
+    "canonical": "true",
+    "kwargs": {},
+    "reader": "is_workload_fidelity"
+  },
+  {
+    "args": [
+      {
+        "budgets": {
+          "conditional_generation": "conditional-generation-v2",
+          "conditional_workflows_enabled": false,
+          "constraint_bounds": "constraint-bounds-v1",
+          "constraint_guided_feedback": "constraint-guided-feedback-v1",
+          "evaluation_semantics": "evaluation-semantics-v3",
+          "execution_policy": "comparison-report-v1",
+          "feedback_proposal": "feedback-proposal-v3",
+          "instruction_envelope": "instruction-envelope-v1",
+          "optimizer_contract_version": "optimizer-correctness-v8",
+          "optimizer_seed": 1729,
+          "selection_contract": "report-selection-v2",
+          "selection_uncertainty": "selection-uncertainty-v1",
+          "span_recipes": "span-recipes-v3",
+          "structural_proposal": "structural-proposal-v4",
+          "task_metrics_enabled": false
+        }
+      }
+    ],
+    "canonical": "true",
+    "kwargs": {},
+    "reader": "is_context_chunking"
+  },
+  {
+    "args": [
+      {
+        "budgets": {
+          "conditional_generation": "conditional-generation-v2",
+          "conditional_workflows_enabled": false,
+          "constraint_bounds": "constraint-bounds-v1",
+          "constraint_guided_feedback": "constraint-guided-feedback-v1",
+          "evaluation_semantics": "evaluation-semantics-v3",
+          "execution_policy": "comparison-report-v1",
+          "feedback_proposal": "feedback-proposal-v3",
+          "instruction_envelope": "instruction-envelope-v1",
+          "optimizer_contract_version": "optimizer-correctness-v8",
+          "optimizer_seed": 1729,
+          "selection_contract": "report-selection-v2",
+          "selection_uncertainty": "selection-uncertainty-v1",
+          "span_recipes": "span-recipes-v3",
+          "structural_proposal": "structural-proposal-v4",
+          "task_metrics_enabled": false
+        }
+      }
+    ],
+    "canonical": "false",
+    "kwargs": {},
+    "reader": "is_task_metrics"
+  },
+  {
+    "args": [
+      {
+        "budgets": {
+          "conditional_generation": "conditional-generation-v2",
+          "conditional_workflows_enabled": false,
+          "constraint_bounds": "constraint-bounds-v1",
+          "constraint_guided_feedback": "constraint-guided-feedback-v1",
+          "evaluation_semantics": "evaluation-semantics-v3",
+          "execution_policy": "comparison-report-v1",
+          "feedback_proposal": "feedback-proposal-v3",
+          "instruction_envelope": "instruction-envelope-v1",
+          "optimizer_contract_version": "optimizer-correctness-v8",
+          "optimizer_seed": 1729,
+          "selection_contract": "report-selection-v2",
+          "selection_uncertainty": "selection-uncertainty-v1",
+          "span_recipes": "span-recipes-v3",
+          "structural_proposal": "structural-proposal-v4",
+          "task_metrics_enabled": false
+        }
+      }
+    ],
+    "canonical": "false",
+    "kwargs": {},
+    "reader": "is_conditional_workflows"
+  },
+  {
+    "args": [
+      {
+        "budgets": {
+          "conditional_generation": "conditional-generation-v2",
+          "conditional_workflows_enabled": false,
+          "constraint_bounds": "constraint-bounds-v1",
+          "constraint_guided_feedback": "constraint-guided-feedback-v1",
+          "evaluation_semantics": "evaluation-semantics-v3",
+          "execution_policy": "comparison-report-v1",
+          "feedback_proposal": "feedback-proposal-v3",
+          "instruction_envelope": "instruction-envelope-v1",
+          "optimizer_contract_version": "optimizer-correctness-v8",
+          "optimizer_seed": 1729,
+          "selection_contract": "report-selection-v2",
+          "selection_uncertainty": "selection-uncertainty-v1",
+          "span_recipes": "span-recipes-v3",
+          "structural_proposal": "structural-proposal-v4",
+          "task_metrics_enabled": false
+        }
+      }
+    ],
+    "canonical": "true",
+    "kwargs": {},
+    "reader": "is_evaluation_fidelity"
+  },
+  {
+    "args": [
+      {
+        "budgets": {
+          "conditional_generation": "conditional-generation-v2",
+          "conditional_workflows_enabled": false,
+          "constraint_bounds": "constraint-bounds-v1",
+          "constraint_guided_feedback": "constraint-guided-feedback-v1",
+          "evaluation_semantics": "evaluation-semantics-v3",
+          "execution_policy": "comparison-report-v1",
+          "feedback_proposal": "feedback-proposal-v3",
+          "instruction_envelope": "instruction-envelope-v1",
+          "optimizer_contract_version": "optimizer-correctness-v8",
+          "optimizer_seed": 1729,
+          "selection_contract": "report-selection-v2",
+          "selection_uncertainty": "selection-uncertainty-v1",
+          "span_recipes": "span-recipes-v3",
+          "structural_proposal": "structural-proposal-v4",
+          "task_metrics_enabled": false
+        }
+      }
+    ],
+    "canonical": "\"evaluation-semantics-v3\"",
+    "kwargs": {},
+    "reader": "evaluation_semantics"
+  },
+  {
+    "args": [
+      {
+        "budgets": {
+          "conditional_generation": "conditional-generation-v2",
+          "conditional_workflows_enabled": false,
+          "constraint_bounds": "constraint-bounds-v1",
+          "constraint_guided_feedback": "constraint-guided-feedback-v1",
+          "evaluation_semantics": "evaluation-semantics-v3",
+          "execution_policy": "comparison-report-v1",
+          "feedback_proposal": "feedback-proposal-v3",
+          "instruction_envelope": "instruction-envelope-v1",
+          "optimizer_contract_version": "optimizer-correctness-v8",
+          "optimizer_seed": 1729,
+          "selection_contract": "report-selection-v2",
+          "selection_uncertainty": "selection-uncertainty-v1",
+          "span_recipes": "span-recipes-v3",
+          "structural_proposal": "structural-proposal-v4",
+          "task_metrics_enabled": false
+        }
+      }
+    ],
+    "canonical": "true",
+    "kwargs": {},
+    "reader": "is_span_grounding"
+  },
+  {
+    "args": [
+      {
+        "budgets": {
+          "conditional_generation": "conditional-generation-v2",
+          "conditional_workflows_enabled": false,
+          "constraint_bounds": "constraint-bounds-v1",
+          "constraint_guided_feedback": "constraint-guided-feedback-v1",
+          "evaluation_semantics": "evaluation-semantics-v3",
+          "execution_policy": "comparison-report-v1",
+          "feedback_proposal": "feedback-proposal-v3",
+          "instruction_envelope": "instruction-envelope-v1",
+          "optimizer_contract_version": "optimizer-correctness-v8",
+          "optimizer_seed": 1729,
+          "selection_contract": "report-selection-v2",
+          "selection_uncertainty": "selection-uncertainty-v1",
+          "span_recipes": "span-recipes-v3",
+          "structural_proposal": "structural-proposal-v4",
+          "task_metrics_enabled": false
+        }
+      }
+    ],
+    "canonical": "\"report-selection-v2\"",
+    "kwargs": {},
+    "reader": "selection_contract"
+  },
+  {
+    "args": [
+      {
+        "budgets": {
+          "conditional_generation": "conditional-generation-v2",
+          "conditional_workflows_enabled": false,
+          "constraint_bounds": "constraint-bounds-v1",
+          "constraint_guided_feedback": "constraint-guided-feedback-v1",
+          "evaluation_semantics": "evaluation-semantics-v3",
+          "execution_policy": "comparison-report-v1",
+          "feedback_proposal": "feedback-proposal-v3",
+          "instruction_envelope": "instruction-envelope-v1",
+          "optimizer_contract_version": "optimizer-correctness-v8",
+          "optimizer_seed": 1729,
+          "selection_contract": "report-selection-v2",
+          "selection_uncertainty": "selection-uncertainty-v1",
+          "span_recipes": "span-recipes-v3",
+          "structural_proposal": "structural-proposal-v4",
+          "task_metrics_enabled": false
+        }
+      }
+    ],
+    "canonical": "\"constraint-bounds-v1\"",
+    "kwargs": {},
+    "reader": "constraint_bounds"
+  },
+  {
+    "args": [
+      {
+        "budgets": {
+          "conditional_generation": "conditional-generation-v2",
+          "conditional_workflows_enabled": false,
+          "constraint_bounds": "constraint-bounds-v1",
+          "constraint_guided_feedback": "constraint-guided-feedback-v1",
+          "evaluation_semantics": "evaluation-semantics-v3",
+          "execution_policy": "comparison-report-v1",
+          "feedback_proposal": "feedback-proposal-v3",
+          "instruction_envelope": "instruction-envelope-v1",
+          "optimizer_contract_version": "optimizer-correctness-v8",
+          "optimizer_seed": 1729,
+          "selection_contract": "report-selection-v2",
+          "selection_uncertainty": "selection-uncertainty-v1",
+          "span_recipes": "span-recipes-v3",
+          "structural_proposal": "structural-proposal-v4",
+          "task_metrics_enabled": false
+        }
+      }
+    ],
+    "canonical": "\"selection-uncertainty-v1\"",
+    "kwargs": {},
+    "reader": "selection_uncertainty"
+  },
+  {
+    "args": [
+      {
+        "budgets": {
+          "conditional_generation": "conditional-generation-v2",
+          "conditional_workflows_enabled": false,
+          "constraint_bounds": "constraint-bounds-v1",
+          "constraint_guided_feedback": "constraint-guided-feedback-v1",
+          "evaluation_semantics": "evaluation-semantics-v3",
+          "execution_policy": "comparison-report-v1",
+          "feedback_proposal": "feedback-proposal-v3",
+          "instruction_envelope": "instruction-envelope-v1",
+          "optimizer_contract_version": "optimizer-correctness-v8",
+          "optimizer_seed": 1729,
+          "selection_contract": "report-selection-v2",
+          "selection_uncertainty": "selection-uncertainty-v1",
+          "span_recipes": "span-recipes-v3",
+          "structural_proposal": "structural-proposal-v4",
+          "task_metrics_enabled": false
+        }
+      }
+    ],
+    "canonical": "\"constraint-guided-feedback-v1\"",
+    "kwargs": {},
+    "reader": "constraint_guided_feedback"
+  },
+  {
+    "args": [
+      {
+        "budgets": {
+          "conditional_generation": "conditional-generation-v2",
+          "conditional_workflows_enabled": false,
+          "constraint_bounds": "constraint-bounds-v1",
+          "constraint_guided_feedback": "constraint-guided-feedback-v1",
+          "evaluation_semantics": "evaluation-semantics-v3",
+          "execution_policy": "comparison-report-v1",
+          "feedback_proposal": "feedback-proposal-v3",
+          "instruction_envelope": "instruction-envelope-v1",
+          "optimizer_contract_version": "optimizer-correctness-v8",
+          "optimizer_seed": 1729,
+          "selection_contract": "report-selection-v2",
+          "selection_uncertainty": "selection-uncertainty-v1",
+          "span_recipes": "span-recipes-v3",
+          "structural_proposal": "structural-proposal-v4",
+          "task_metrics_enabled": false
+        }
+      }
+    ],
+    "canonical": "\"feedback-proposal-v3\"",
+    "kwargs": {},
+    "reader": "feedback_proposal"
+  },
+  {
+    "args": [
+      {
+        "budgets": {
+          "conditional_generation": "conditional-generation-v2",
+          "conditional_workflows_enabled": false,
+          "constraint_bounds": "constraint-bounds-v1",
+          "constraint_guided_feedback": "constraint-guided-feedback-v1",
+          "evaluation_semantics": "evaluation-semantics-v3",
+          "execution_policy": "comparison-report-v1",
+          "feedback_proposal": "feedback-proposal-v3",
+          "instruction_envelope": "instruction-envelope-v1",
+          "optimizer_contract_version": "optimizer-correctness-v8",
+          "optimizer_seed": 1729,
+          "selection_contract": "report-selection-v2",
+          "selection_uncertainty": "selection-uncertainty-v1",
+          "span_recipes": "span-recipes-v3",
+          "structural_proposal": "structural-proposal-v4",
+          "task_metrics_enabled": false
+        }
+      }
+    ],
+    "canonical": "\"structural-proposal-v4\"",
+    "kwargs": {},
+    "reader": "structural_proposal"
+  },
+  {
+    "args": [
+      {
+        "budgets": {
+          "conditional_generation": "conditional-generation-v2",
+          "conditional_workflows_enabled": false,
+          "constraint_bounds": "constraint-bounds-v1",
+          "constraint_guided_feedback": "constraint-guided-feedback-v1",
+          "evaluation_semantics": "evaluation-semantics-v3",
+          "execution_policy": "comparison-report-v1",
+          "feedback_proposal": "feedback-proposal-v3",
+          "instruction_envelope": "instruction-envelope-v1",
+          "optimizer_contract_version": "optimizer-correctness-v8",
+          "optimizer_seed": 1729,
+          "selection_contract": "report-selection-v2",
+          "selection_uncertainty": "selection-uncertainty-v1",
+          "span_recipes": "span-recipes-v3",
+          "structural_proposal": "structural-proposal-v4",
+          "task_metrics_enabled": false
+        }
+      }
+    ],
+    "canonical": "true",
+    "kwargs": {},
+    "reader": "strict_stage_schemas"
+  },
+  {
+    "args": [
+      {
+        "budgets": {
+          "conditional_generation": "conditional-generation-v2",
+          "conditional_workflows_enabled": false,
+          "constraint_bounds": "constraint-bounds-v1",
+          "constraint_guided_feedback": "constraint-guided-feedback-v1",
+          "evaluation_semantics": "evaluation-semantics-v3",
+          "execution_policy": "comparison-report-v1",
+          "feedback_proposal": "feedback-proposal-v3",
+          "instruction_envelope": "instruction-envelope-v1",
+          "optimizer_contract_version": "optimizer-correctness-v8",
+          "optimizer_seed": 1729,
+          "selection_contract": "report-selection-v2",
+          "selection_uncertainty": "selection-uncertainty-v1",
+          "span_recipes": "span-recipes-v3",
+          "structural_proposal": "structural-proposal-v4",
+          "task_metrics_enabled": false
+        }
+      }
+    ],
+    "canonical": "\"span-recipes-v3\"",
+    "kwargs": {},
+    "reader": "span_recipes"
+  },
+  {
+    "args": [
+      {
+        "budgets": {
+          "conditional_generation": "conditional-generation-v2",
+          "conditional_workflows_enabled": false,
+          "constraint_bounds": "constraint-bounds-v1",
+          "constraint_guided_feedback": "constraint-guided-feedback-v1",
+          "evaluation_semantics": "evaluation-semantics-v3",
+          "execution_policy": "comparison-report-v1",
+          "feedback_proposal": "feedback-proposal-v3",
+          "instruction_envelope": "instruction-envelope-v1",
+          "optimizer_contract_version": "optimizer-correctness-v8",
+          "optimizer_seed": 1729,
+          "selection_contract": "report-selection-v2",
+          "selection_uncertainty": "selection-uncertainty-v1",
+          "span_recipes": "span-recipes-v3",
+          "structural_proposal": "structural-proposal-v4",
+          "task_metrics_enabled": false
+        }
+      }
+    ],
+    "canonical": "\"instruction-envelope-v1\"",
+    "kwargs": {},
+    "reader": "instruction_envelope"
+  },
+  {
+    "args": [
+      {
+        "budgets": {
+          "conditional_generation": "conditional-generation-v2",
+          "conditional_workflows_enabled": false,
+          "constraint_bounds": "constraint-bounds-v1",
+          "constraint_guided_feedback": "constraint-guided-feedback-v1",
+          "evaluation_semantics": "evaluation-semantics-v3",
+          "execution_policy": "comparison-report-v1",
+          "feedback_proposal": "feedback-proposal-v3",
+          "instruction_envelope": "instruction-envelope-v1",
+          "optimizer_contract_version": "optimizer-correctness-v8",
+          "optimizer_seed": 1729,
+          "selection_contract": "report-selection-v2",
+          "selection_uncertainty": "selection-uncertainty-v1",
+          "span_recipes": "span-recipes-v3",
+          "structural_proposal": "structural-proposal-v4",
+          "task_metrics_enabled": false
+        }
+      }
+    ],
+    "canonical": "{\"instruction_envelope\":\"instruction-envelope-v1\"}",
+    "kwargs": {},
+    "reader": "instruction_envelope_snapshot"
+  },
+  {
+    "args": [
+      {
+        "budgets": {
+          "conditional_generation": "conditional-generation-v2",
+          "conditional_workflows_enabled": false,
+          "constraint_bounds": "constraint-bounds-v1",
+          "constraint_guided_feedback": "constraint-guided-feedback-v1",
+          "evaluation_semantics": "evaluation-semantics-v3",
+          "execution_policy": "comparison-report-v1",
+          "feedback_proposal": "feedback-proposal-v3",
+          "instruction_envelope": "instruction-envelope-v1",
+          "optimizer_contract_version": "optimizer-correctness-v8",
+          "optimizer_seed": 1729,
+          "selection_contract": "report-selection-v2",
+          "selection_uncertainty": "selection-uncertainty-v1",
+          "span_recipes": "span-recipes-v3",
+          "structural_proposal": "structural-proposal-v4",
+          "task_metrics_enabled": false
+        }
+      }
+    ],
+    "canonical": "true",
+    "kwargs": {},
+    "reader": "is_selection_v2"
+  },
+  {
+    "args": [
+      {
+        "budgets": {
+          "conditional_generation": "conditional-generation-v2",
+          "conditional_workflows_enabled": false,
+          "constraint_bounds": "constraint-bounds-v1",
+          "constraint_guided_feedback": "constraint-guided-feedback-v1",
+          "evaluation_semantics": "evaluation-semantics-v3",
+          "execution_policy": "comparison-report-v1",
+          "feedback_proposal": "feedback-proposal-v3",
+          "instruction_envelope": "instruction-envelope-v1",
+          "optimizer_contract_version": "optimizer-correctness-v8",
+          "optimizer_seed": 1729,
+          "selection_contract": "report-selection-v2",
+          "selection_uncertainty": "selection-uncertainty-v1",
+          "span_recipes": "span-recipes-v3",
+          "structural_proposal": "structural-proposal-v4",
+          "task_metrics_enabled": false
+        }
+      }
+    ],
+    "canonical": "\"conditional-generation-v2\"",
+    "kwargs": {},
+    "reader": "conditional_generation"
+  },
+  {
+    "args": [
+      {
+        "budgets": {
+          "conditional_generation": "conditional-generation-v2",
+          "conditional_workflows_enabled": false,
+          "constraint_bounds": "constraint-bounds-v1",
+          "constraint_guided_feedback": "constraint-guided-feedback-v1",
+          "evaluation_semantics": "evaluation-semantics-v3",
+          "execution_policy": "comparison-report-v1",
+          "feedback_proposal": "feedback-proposal-v3",
+          "instruction_envelope": "instruction-envelope-v1",
+          "optimizer_contract_version": "optimizer-correctness-v8",
+          "optimizer_seed": 1729,
+          "selection_contract": "report-selection-v2",
+          "selection_uncertainty": "selection-uncertainty-v1",
+          "span_recipes": "span-recipes-v3",
+          "structural_proposal": "structural-proposal-v4",
+          "task_metrics_enabled": false
+        }
+      }
+    ],
+    "canonical": "{\"conditional\":false,\"contract\":\"optimizer-correctness-v8\"}",
+    "kwargs": {},
+    "reader": "plan_version_contract"
+  },
+  {
+    "args": [
+      {
+        "budgets": {
+          "conditional_generation": "conditional-generation-v2",
+          "conditional_workflows_enabled": false,
+          "constraint_bounds": "constraint-bounds-v1",
+          "constraint_guided_feedback": "constraint-guided-feedback-v1",
+          "evaluation_semantics": "evaluation-semantics-v3",
+          "execution_policy": "comparison-report-v1",
+          "feedback_proposal": "feedback-proposal-v3",
+          "instruction_envelope": "instruction-envelope-v1",
+          "optimizer_contract_version": "optimizer-correctness-v8",
+          "optimizer_seed": 1729,
+          "selection_contract": "report-selection-v2",
+          "selection_uncertainty": "selection-uncertainty-v1",
+          "span_recipes": "span-recipes-v3",
+          "structural_proposal": "structural-proposal-v4",
+          "task_metrics_enabled": false
+        }
+      }
+    ],
+    "canonical": "\"report-dataset-v1\"",
+    "kwargs": {},
+    "reader": "reuse_layout"
+  },
+  {
+    "args": [
+      null
+    ],
+    "canonical": "{\"counts\":[200,80,40,80],\"layout\":\"protocol-dataset-v1\",\"phases\":{\"calibration\":40,\"development\":40,\"final\":80,\"selection\":80,\"train\":160}}",
+    "kwargs": {
+      "evaluation": false,
+      "fixture": false,
+      "proof_rows": null,
+      "report": false
+    },
+    "reader": "dataset_layout"
+  },
+  {
+    "args": [
+      null
+    ],
+    "canonical": "{\"counts\":[200,80,40,80],\"layout\":\"protocol-dataset-v1\",\"phases\":{\"calibration\":40,\"development\":40,\"final\":80,\"selection\":80,\"train\":160}}",
+    "kwargs": {
+      "evaluation": false,
+      "fixture": false,
+      "proof_rows": 16,
+      "report": false
+    },
+    "reader": "dataset_layout"
+  },
+  {
+    "args": [
+      null
+    ],
+    "canonical": "{\"counts\":[200,80,40,80],\"layout\":\"protocol-dataset-v1\",\"phases\":{\"calibration\":40,\"development\":40,\"final\":80,\"selection\":80,\"train\":160}}",
+    "kwargs": {
+      "evaluation": true,
+      "fixture": false,
+      "proof_rows": null,
+      "report": false
+    },
+    "reader": "dataset_layout"
+  },
+  {
+    "args": [
+      null
+    ],
+    "canonical": "{\"counts\":[200,80,40,80],\"layout\":\"protocol-dataset-v1\",\"phases\":{\"calibration\":40,\"development\":40,\"final\":80,\"selection\":80,\"train\":160}}",
+    "kwargs": {
+      "evaluation": true,
+      "fixture": false,
+      "proof_rows": 16,
+      "report": false
+    },
+    "reader": "dataset_layout"
+  },
+  {
+    "args": [
+      null
+    ],
+    "canonical": "{\"counts\":[8,4,2,4],\"layout\":\"protocol-dataset-v1\",\"phases\":{\"calibration\":2,\"development\":2,\"final\":4,\"selection\":4,\"train\":6}}",
+    "kwargs": {
+      "evaluation": false,
+      "fixture": true,
+      "proof_rows": null,
+      "report": false
+    },
+    "reader": "dataset_layout"
+  },
+  {
+    "args": [
+      null
+    ],
+    "canonical": "{\"counts\":[8,4,2,4],\"layout\":\"protocol-dataset-v1\",\"phases\":{\"calibration\":2,\"development\":2,\"final\":4,\"selection\":4,\"train\":6}}",
+    "kwargs": {
+      "evaluation": false,
+      "fixture": true,
+      "proof_rows": 16,
+      "report": false
+    },
+    "reader": "dataset_layout"
+  },
+  {
+    "args": [
+      null
+    ],
+    "canonical": "{\"counts\":[22,4,2,4],\"layout\":\"protocol-dataset-v1\",\"phases\":{\"calibration\":2,\"development\":2,\"final\":4,\"selection\":4,\"train\":20}}",
+    "kwargs": {
+      "evaluation": true,
+      "fixture": true,
+      "proof_rows": null,
+      "report": false
+    },
+    "reader": "dataset_layout"
+  },
+  {
+    "args": [
+      null
+    ],
+    "canonical": "{\"counts\":[22,4,2,4],\"layout\":\"protocol-dataset-v1\",\"phases\":{\"calibration\":2,\"development\":2,\"final\":4,\"selection\":4,\"train\":20}}",
+    "kwargs": {
+      "evaluation": true,
+      "fixture": true,
+      "proof_rows": 16,
+      "report": false
+    },
+    "reader": "dataset_layout"
+  },
+  {
+    "args": [
+      null
+    ],
+    "canonical": "{\"counts\":[200,80,40,80],\"layout\":\"protocol-dataset-v1\",\"phases\":{\"calibration\":40,\"development\":40,\"final\":80,\"selection\":80,\"train\":160}}",
+    "kwargs": {
+      "evaluation": false,
+      "fixture": false,
+      "proof_rows": null,
+      "report": true
+    },
+    "reader": "dataset_layout"
+  },
+  {
+    "args": [
+      null
+    ],
+    "canonical": "{\"counts\":[200,80,40,80],\"layout\":\"protocol-dataset-v1\",\"phases\":{\"calibration\":40,\"development\":40,\"final\":80,\"selection\":80,\"train\":160}}",
+    "kwargs": {
+      "evaluation": false,
+      "fixture": false,
+      "proof_rows": 16,
+      "report": true
+    },
+    "reader": "dataset_layout"
+  },
+  {
+    "args": [
+      null
+    ],
+    "canonical": "{\"counts\":[200,80,40,80],\"layout\":\"protocol-dataset-v1\",\"phases\":{\"calibration\":40,\"development\":40,\"final\":80,\"selection\":80,\"train\":160}}",
+    "kwargs": {
+      "evaluation": true,
+      "fixture": false,
+      "proof_rows": null,
+      "report": true
+    },
+    "reader": "dataset_layout"
+  },
+  {
+    "args": [
+      null
+    ],
+    "canonical": "{\"counts\":[200,80,40,80],\"layout\":\"protocol-dataset-v1\",\"phases\":{\"calibration\":40,\"development\":40,\"final\":80,\"selection\":80,\"train\":160}}",
+    "kwargs": {
+      "evaluation": true,
+      "fixture": false,
+      "proof_rows": 16,
+      "report": true
+    },
+    "reader": "dataset_layout"
+  },
+  {
+    "args": [
+      null
+    ],
+    "canonical": "{\"counts\":[8,4,2,4],\"layout\":\"protocol-dataset-v1\",\"phases\":{\"calibration\":2,\"development\":2,\"final\":4,\"selection\":4,\"train\":6}}",
+    "kwargs": {
+      "evaluation": false,
+      "fixture": true,
+      "proof_rows": null,
+      "report": true
+    },
+    "reader": "dataset_layout"
+  },
+  {
+    "args": [
+      null
+    ],
+    "canonical": "{\"counts\":[8,4,2,4],\"layout\":\"protocol-dataset-v1\",\"phases\":{\"calibration\":2,\"development\":2,\"final\":4,\"selection\":4,\"train\":6}}",
+    "kwargs": {
+      "evaluation": false,
+      "fixture": true,
+      "proof_rows": 16,
+      "report": true
+    },
+    "reader": "dataset_layout"
+  },
+  {
+    "args": [
+      null
+    ],
+    "canonical": "{\"counts\":[22,4,2,4],\"layout\":\"protocol-dataset-v1\",\"phases\":{\"calibration\":2,\"development\":2,\"final\":4,\"selection\":4,\"train\":20}}",
+    "kwargs": {
+      "evaluation": true,
+      "fixture": true,
+      "proof_rows": null,
+      "report": true
+    },
+    "reader": "dataset_layout"
+  },
+  {
+    "args": [
+      null
+    ],
+    "canonical": "{\"counts\":[22,4,2,4],\"layout\":\"protocol-dataset-v1\",\"phases\":{\"calibration\":2,\"development\":2,\"final\":4,\"selection\":4,\"train\":20}}",
+    "kwargs": {
+      "evaluation": true,
+      "fixture": true,
+      "proof_rows": 16,
+      "report": true
+    },
+    "reader": "dataset_layout"
+  },
+  {
+    "args": [
+      "optimizer-correctness-v1"
+    ],
+    "canonical": "{\"counts\":[200,80,40,80],\"layout\":\"protocol-dataset-v1\",\"phases\":{\"calibration\":40,\"development\":40,\"final\":80,\"selection\":80,\"train\":160}}",
+    "kwargs": {
+      "evaluation": false,
+      "fixture": false,
+      "proof_rows": null,
+      "report": false
+    },
+    "reader": "dataset_layout"
+  },
+  {
+    "args": [
+      "optimizer-correctness-v1"
+    ],
+    "canonical": "{\"counts\":[200,80,40,80],\"layout\":\"protocol-dataset-v1\",\"phases\":{\"calibration\":40,\"development\":40,\"final\":80,\"selection\":80,\"train\":160}}",
+    "kwargs": {
+      "evaluation": false,
+      "fixture": false,
+      "proof_rows": 16,
+      "report": false
+    },
+    "reader": "dataset_layout"
+  },
+  {
+    "args": [
+      "optimizer-correctness-v1"
+    ],
+    "canonical": "{\"counts\":[200,80,40,80],\"layout\":\"protocol-dataset-v1\",\"phases\":{\"calibration\":40,\"development\":40,\"final\":80,\"selection\":80,\"train\":160}}",
+    "kwargs": {
+      "evaluation": true,
+      "fixture": false,
+      "proof_rows": null,
+      "report": false
+    },
+    "reader": "dataset_layout"
+  },
+  {
+    "args": [
+      "optimizer-correctness-v1"
+    ],
+    "canonical": "{\"counts\":[200,80,40,80],\"layout\":\"protocol-dataset-v1\",\"phases\":{\"calibration\":40,\"development\":40,\"final\":80,\"selection\":80,\"train\":160}}",
+    "kwargs": {
+      "evaluation": true,
+      "fixture": false,
+      "proof_rows": 16,
+      "report": false
+    },
+    "reader": "dataset_layout"
+  },
+  {
+    "args": [
+      "optimizer-correctness-v1"
+    ],
+    "canonical": "{\"counts\":[8,4,2,4],\"layout\":\"protocol-dataset-v1\",\"phases\":{\"calibration\":2,\"development\":2,\"final\":4,\"selection\":4,\"train\":6}}",
+    "kwargs": {
+      "evaluation": false,
+      "fixture": true,
+      "proof_rows": null,
+      "report": false
+    },
+    "reader": "dataset_layout"
+  },
+  {
+    "args": [
+      "optimizer-correctness-v1"
+    ],
+    "canonical": "{\"counts\":[8,4,2,4],\"layout\":\"protocol-dataset-v1\",\"phases\":{\"calibration\":2,\"development\":2,\"final\":4,\"selection\":4,\"train\":6}}",
+    "kwargs": {
+      "evaluation": false,
+      "fixture": true,
+      "proof_rows": 16,
+      "report": false
+    },
+    "reader": "dataset_layout"
+  },
+  {
+    "args": [
+      "optimizer-correctness-v1"
+    ],
+    "canonical": "{\"counts\":[22,4,2,4],\"layout\":\"protocol-dataset-v1\",\"phases\":{\"calibration\":2,\"development\":2,\"final\":4,\"selection\":4,\"train\":20}}",
+    "kwargs": {
+      "evaluation": true,
+      "fixture": true,
+      "proof_rows": null,
+      "report": false
+    },
+    "reader": "dataset_layout"
+  },
+  {
+    "args": [
+      "optimizer-correctness-v1"
+    ],
+    "canonical": "{\"counts\":[22,4,2,4],\"layout\":\"protocol-dataset-v1\",\"phases\":{\"calibration\":2,\"development\":2,\"final\":4,\"selection\":4,\"train\":20}}",
+    "kwargs": {
+      "evaluation": true,
+      "fixture": true,
+      "proof_rows": 16,
+      "report": false
+    },
+    "reader": "dataset_layout"
+  },
+  {
+    "args": [
+      "optimizer-correctness-v1"
+    ],
+    "canonical": "{\"counts\":[200,0,0,80],\"layout\":\"report-dataset-v1\",\"phases\":{\"calibration\":0,\"development\":40,\"final\":80,\"selection\":0,\"train\":160}}",
+    "kwargs": {
+      "evaluation": false,
+      "fixture": false,
+      "proof_rows": null,
+      "report": true
+    },
+    "reader": "dataset_layout"
+  },
+  {
+    "args": [
+      "optimizer-correctness-v1"
+    ],
+    "canonical": "{\"counts\":[0,0,0,16],\"layout\":\"report-dataset-v1\",\"phases\":{\"calibration\":0,\"development\":0,\"final\":16,\"selection\":0,\"train\":0}}",
+    "kwargs": {
+      "evaluation": false,
+      "fixture": false,
+      "proof_rows": 16,
+      "report": true
+    },
+    "reader": "dataset_layout"
+  },
+  {
+    "args": [
+      "optimizer-correctness-v1"
+    ],
+    "canonical": "{\"counts\":[200,0,0,80],\"layout\":\"report-dataset-v1\",\"phases\":{\"calibration\":0,\"development\":40,\"final\":80,\"selection\":0,\"train\":160}}",
+    "kwargs": {
+      "evaluation": true,
+      "fixture": false,
+      "proof_rows": null,
+      "report": true
+    },
+    "reader": "dataset_layout"
+  },
+  {
+    "args": [
+      "optimizer-correctness-v1"
+    ],
+    "canonical": "{\"counts\":[0,0,0,16],\"layout\":\"report-dataset-v1\",\"phases\":{\"calibration\":0,\"development\":0,\"final\":16,\"selection\":0,\"train\":0}}",
+    "kwargs": {
+      "evaluation": true,
+      "fixture": false,
+      "proof_rows": 16,
+      "report": true
+    },
+    "reader": "dataset_layout"
+  },
+  {
+    "args": [
+      "optimizer-correctness-v1"
+    ],
+    "canonical": "{\"counts\":[8,0,0,4],\"layout\":\"report-dataset-v1\",\"phases\":{\"calibration\":0,\"development\":2,\"final\":4,\"selection\":0,\"train\":6}}",
+    "kwargs": {
+      "evaluation": false,
+      "fixture": true,
+      "proof_rows": null,
+      "report": true
+    },
+    "reader": "dataset_layout"
+  },
+  {
+    "args": [
+      "optimizer-correctness-v1"
+    ],
+    "canonical": "{\"counts\":[0,0,0,16],\"layout\":\"report-dataset-v1\",\"phases\":{\"calibration\":0,\"development\":0,\"final\":16,\"selection\":0,\"train\":0}}",
+    "kwargs": {
+      "evaluation": false,
+      "fixture": true,
+      "proof_rows": 16,
+      "report": true
+    },
+    "reader": "dataset_layout"
+  },
+  {
+    "args": [
+      "optimizer-correctness-v1"
+    ],
+    "canonical": "{\"counts\":[22,0,0,4],\"layout\":\"report-dataset-v1\",\"phases\":{\"calibration\":0,\"development\":2,\"final\":4,\"selection\":0,\"train\":20}}",
+    "kwargs": {
+      "evaluation": true,
+      "fixture": true,
+      "proof_rows": null,
+      "report": true
+    },
+    "reader": "dataset_layout"
+  },
+  {
+    "args": [
+      "optimizer-correctness-v1"
+    ],
+    "canonical": "{\"counts\":[0,0,0,16],\"layout\":\"report-dataset-v1\",\"phases\":{\"calibration\":0,\"development\":0,\"final\":16,\"selection\":0,\"train\":0}}",
+    "kwargs": {
+      "evaluation": true,
+      "fixture": true,
+      "proof_rows": 16,
+      "report": true
+    },
+    "reader": "dataset_layout"
+  },
+  {
+    "args": [
+      "optimizer-correctness-v8"
+    ],
+    "canonical": "{\"counts\":[200,80,40,80],\"layout\":\"protocol-dataset-v1\",\"phases\":{\"calibration\":40,\"development\":40,\"final\":80,\"selection\":80,\"train\":160}}",
+    "kwargs": {
+      "evaluation": false,
+      "fixture": false,
+      "proof_rows": null,
+      "report": false
+    },
+    "reader": "dataset_layout"
+  },
+  {
+    "args": [
+      "optimizer-correctness-v8"
+    ],
+    "canonical": "{\"counts\":[200,80,40,80],\"layout\":\"protocol-dataset-v1\",\"phases\":{\"calibration\":40,\"development\":40,\"final\":80,\"selection\":80,\"train\":160}}",
+    "kwargs": {
+      "evaluation": false,
+      "fixture": false,
+      "proof_rows": 16,
+      "report": false
+    },
+    "reader": "dataset_layout"
+  },
+  {
+    "args": [
+      "optimizer-correctness-v8"
+    ],
+    "canonical": "{\"counts\":[200,80,40,80],\"layout\":\"protocol-dataset-v1\",\"phases\":{\"calibration\":40,\"development\":40,\"final\":80,\"selection\":80,\"train\":160}}",
+    "kwargs": {
+      "evaluation": true,
+      "fixture": false,
+      "proof_rows": null,
+      "report": false
+    },
+    "reader": "dataset_layout"
+  },
+  {
+    "args": [
+      "optimizer-correctness-v8"
+    ],
+    "canonical": "{\"counts\":[200,80,40,80],\"layout\":\"protocol-dataset-v1\",\"phases\":{\"calibration\":40,\"development\":40,\"final\":80,\"selection\":80,\"train\":160}}",
+    "kwargs": {
+      "evaluation": true,
+      "fixture": false,
+      "proof_rows": 16,
+      "report": false
+    },
+    "reader": "dataset_layout"
+  },
+  {
+    "args": [
+      "optimizer-correctness-v8"
+    ],
+    "canonical": "{\"counts\":[8,4,2,4],\"layout\":\"protocol-dataset-v1\",\"phases\":{\"calibration\":2,\"development\":2,\"final\":4,\"selection\":4,\"train\":6}}",
+    "kwargs": {
+      "evaluation": false,
+      "fixture": true,
+      "proof_rows": null,
+      "report": false
+    },
+    "reader": "dataset_layout"
+  },
+  {
+    "args": [
+      "optimizer-correctness-v8"
+    ],
+    "canonical": "{\"counts\":[8,4,2,4],\"layout\":\"protocol-dataset-v1\",\"phases\":{\"calibration\":2,\"development\":2,\"final\":4,\"selection\":4,\"train\":6}}",
+    "kwargs": {
+      "evaluation": false,
+      "fixture": true,
+      "proof_rows": 16,
+      "report": false
+    },
+    "reader": "dataset_layout"
+  },
+  {
+    "args": [
+      "optimizer-correctness-v8"
+    ],
+    "canonical": "{\"counts\":[22,4,2,4],\"layout\":\"protocol-dataset-v1\",\"phases\":{\"calibration\":2,\"development\":2,\"final\":4,\"selection\":4,\"train\":20}}",
+    "kwargs": {
+      "evaluation": true,
+      "fixture": true,
+      "proof_rows": null,
+      "report": false
+    },
+    "reader": "dataset_layout"
+  },
+  {
+    "args": [
+      "optimizer-correctness-v8"
+    ],
+    "canonical": "{\"counts\":[22,4,2,4],\"layout\":\"protocol-dataset-v1\",\"phases\":{\"calibration\":2,\"development\":2,\"final\":4,\"selection\":4,\"train\":20}}",
+    "kwargs": {
+      "evaluation": true,
+      "fixture": true,
+      "proof_rows": 16,
+      "report": false
+    },
+    "reader": "dataset_layout"
+  },
+  {
+    "args": [
+      "optimizer-correctness-v8"
+    ],
+    "canonical": "{\"counts\":[200,0,0,80],\"layout\":\"report-dataset-v1\",\"phases\":{\"calibration\":0,\"development\":40,\"final\":80,\"selection\":0,\"train\":160}}",
+    "kwargs": {
+      "evaluation": false,
+      "fixture": false,
+      "proof_rows": null,
+      "report": true
+    },
+    "reader": "dataset_layout"
+  },
+  {
+    "args": [
+      "optimizer-correctness-v8"
+    ],
+    "canonical": "{\"counts\":[0,0,0,16],\"layout\":\"report-dataset-v1\",\"phases\":{\"calibration\":0,\"development\":0,\"final\":16,\"selection\":0,\"train\":0}}",
+    "kwargs": {
+      "evaluation": false,
+      "fixture": false,
+      "proof_rows": 16,
+      "report": true
+    },
+    "reader": "dataset_layout"
+  },
+  {
+    "args": [
+      "optimizer-correctness-v8"
+    ],
+    "canonical": "{\"counts\":[200,0,0,80],\"layout\":\"report-dataset-v1\",\"phases\":{\"calibration\":0,\"development\":40,\"final\":80,\"selection\":0,\"train\":160}}",
+    "kwargs": {
+      "evaluation": true,
+      "fixture": false,
+      "proof_rows": null,
+      "report": true
+    },
+    "reader": "dataset_layout"
+  },
+  {
+    "args": [
+      "optimizer-correctness-v8"
+    ],
+    "canonical": "{\"counts\":[0,0,0,16],\"layout\":\"report-dataset-v1\",\"phases\":{\"calibration\":0,\"development\":0,\"final\":16,\"selection\":0,\"train\":0}}",
+    "kwargs": {
+      "evaluation": true,
+      "fixture": false,
+      "proof_rows": 16,
+      "report": true
+    },
+    "reader": "dataset_layout"
+  },
+  {
+    "args": [
+      "optimizer-correctness-v8"
+    ],
+    "canonical": "{\"counts\":[8,0,0,4],\"layout\":\"report-dataset-v1\",\"phases\":{\"calibration\":0,\"development\":2,\"final\":4,\"selection\":0,\"train\":6}}",
+    "kwargs": {
+      "evaluation": false,
+      "fixture": true,
+      "proof_rows": null,
+      "report": true
+    },
+    "reader": "dataset_layout"
+  },
+  {
+    "args": [
+      "optimizer-correctness-v8"
+    ],
+    "canonical": "{\"counts\":[0,0,0,16],\"layout\":\"report-dataset-v1\",\"phases\":{\"calibration\":0,\"development\":0,\"final\":16,\"selection\":0,\"train\":0}}",
+    "kwargs": {
+      "evaluation": false,
+      "fixture": true,
+      "proof_rows": 16,
+      "report": true
+    },
+    "reader": "dataset_layout"
+  },
+  {
+    "args": [
+      "optimizer-correctness-v8"
+    ],
+    "canonical": "{\"counts\":[22,0,0,4],\"layout\":\"report-dataset-v1\",\"phases\":{\"calibration\":0,\"development\":2,\"final\":4,\"selection\":0,\"train\":20}}",
+    "kwargs": {
+      "evaluation": true,
+      "fixture": true,
+      "proof_rows": null,
+      "report": true
+    },
+    "reader": "dataset_layout"
+  },
+  {
+    "args": [
+      "optimizer-correctness-v8"
+    ],
+    "canonical": "{\"counts\":[0,0,0,16],\"layout\":\"report-dataset-v1\",\"phases\":{\"calibration\":0,\"development\":0,\"final\":16,\"selection\":0,\"train\":0}}",
+    "kwargs": {
+      "evaluation": true,
+      "fixture": true,
+      "proof_rows": 16,
+      "report": true
+    },
+    "reader": "dataset_layout"
+  },
+  {
+    "args": [
+      null
+    ],
+    "canonical": "null",
+    "kwargs": {},
+    "reader": "feedback_admission_value"
+  },
+  {
+    "args": [
+      {
+        "cap_fraction": 0.3,
+        "feedback_scope": "instructions-or-primitive-v1",
+        "pricing": "measured-reference-bound-v1",
+        "proposal_notice": "executable-proposals-v1",
+        "registry": "semantic-components-v5",
+        "version": "feedback-admission-v1"
+      }
+    ],
+    "canonical": "{\"cap_fraction\":0.3,\"feedback_scope\":\"instructions-or-primitive-v1\",\"pricing\":\"measured-reference-bound-v1\",\"proposal_notice\":\"executable-proposals-v1\",\"registry\":\"semantic-components-v5\",\"version\":\"feedback-admission-v1\"}",
+    "kwargs": {},
+    "reader": "feedback_admission_value"
+  },
+  {
+    "args": [
+      {
+        "cap_fraction": 0.3,
+        "feedback_scope": "instructions-or-primitive-v1",
+        "pricing": "measured-reference-bound-v1",
+        "proposal_notice": "executable-proposals-v1",
+        "registry": "semantic-components-v6",
+        "version": "feedback-admission-v2"
+      }
+    ],
+    "canonical": "{\"cap_fraction\":0.3,\"feedback_scope\":\"instructions-or-primitive-v1\",\"pricing\":\"measured-reference-bound-v1\",\"proposal_notice\":\"executable-proposals-v1\",\"registry\":\"semantic-components-v6\",\"version\":\"feedback-admission-v2\"}",
+    "kwargs": {},
+    "reader": "feedback_admission_value"
+  }
+]

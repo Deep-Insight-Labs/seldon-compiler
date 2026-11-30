@@ -1,0 +1,63 @@
+{
+  "version": "compiler-request-v1",
+  "spec": {
+    "calls": [
+      {
+        "id": "classify",
+        "model": "reference",
+        "messages": [
+          {
+            "role": "user",
+            "content": "Classify this support message as billing, technical or other: {{text}}"
+          }
+        ],
+        "max_tokens": 256
+      }
+    ],
+    "inputs": {
+      "text": "How do I update my invoice address?"
+    },
+    "bindings": [
+      {
+        "call": "classify",
+        "message": 0,
+        "placeholder": "{{text}}",
+        "source": "input#/text"
+      }
+    ],
+    "output_schema": {
+      "type": "object",
+      "properties": {
+        "category": {
+          "type": "string",
+          "enum": [
+            "billing",
+            "technical",
+            "other"
+          ]
+        }
+      },
+      "required": [
+        "category"
+      ],
+      "additionalProperties": false
+    }
+  },
+  "roles": {
+    "candidates": [
+      "candidate"
+    ],
+    "generation": "reference",
+    "construction": "reference"
+  },
+  "preferences": {
+    "objective": "quality",
+    "gepa": false
+  },
+  "limits": {
+    "max_calls": 2000,
+    "max_output_tokens": 1000000,
+    "max_seconds": 1800,
+    "max_concurrency": 4
+  }
+}

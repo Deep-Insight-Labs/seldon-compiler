@@ -1,0 +1,200 @@
+"""Freeze local inputs and shared production recipes before search or confirmation."""
+
+from __future__ import annotations
+
+from dataclasses import dataclass
+
+from seldon_runtime.executor import validate_inputs
+from seldon_runtime.output_budget import resolve
+from seldon_runtime.program_validation import validate_program
+
+from .compile_contract import validate_judge
+from .context_fit import ChunkFit, corpus_rows
+from .contracts import FunctionSpec, Plan, canonical, digest
+from .datasets import nested, partition
+from .evaluator_inference import infer_evaluator, inference_required
+from .frozen_options import dataset_layout
+from .generation import customer_length_floor, generate_native, split_native
+from .local_provider import prepare_request
+from .qualification import ensure_evaluation_isolation, evaluation_exclusions
+from .recipes import predefined
+from .run_files import assert_no_secrets
+from .search import candidates
+from .task_metrics import measurement_rows, training_spec
+
+
+@dataclass
+class PreparedCompilation:
+    spec: FunctionSpec
+    reference: Plan
+    space: list[Plan]
+    train: list[dict]
+    development: list[dict]
+    selection: list[dict]
+    calibration: list[dict]
+    final: list[dict]
+    primitives: list[dict]
+    contexts: dict[str, int]
+    fit: ChunkFit | None
+    kernel_source: dict | None = None
+
+    @property
+    def screens(self):
+        return nested(self.train)
+
+
+class _Calls:
+    def __init__(self, transport, role):
+        self.transport, self.role = transport, role
+
+    async def call(self, model, payload, *, operation):
+        receipt = await self.transport.invoke(
+            model, payload, role=self.role, operation_id=operation
+        )
+        return receipt.response.output
+
+
+async def prepare(request, transport, state_store, *, on_event=None):
+    models = transport.models
+    assert_no_secrets(request.model_dump(mode="json"), models.values())
+    source = request.spec.model_dump(mode="json", exclude_none=True)
+    if inference_required(source):
+        if request.roles.evaluator is None:
+            raise ValueError("evaluation_model_required")
+        source = await infer_evaluator(
+            source, _Calls(transport, "evaluator"), model=request.roles.evaluator, task_metrics=True
+        )
+    spec = FunctionSpec.model_validate(source)
+    validate_judge(spec, request.roles)
+    labeled = measurement_rows(spec, request.seed, stratify=True)
+    proof_rows = (80 if labeled["confirmation"] else 16) if labeled else None
+    layout = dataset_layout(
+        request.semantics.optimizer_contract_version,
+        report=True,
+        fixture=False,
+        evaluation=spec.evaluation is not None,
+        proof_rows=proof_rows,
+    )
+    sizes = [
+        layout["phases"][key]
+        for key in ("train", "development", "selection", "calibration", "final")
+    ]
+    if not labeled:
+        sizes[0] = request.dataset.training_target
+    excluded = evaluation_exclusions(spec, [])
+
+    async def event(value):
+        if on_event is not None:
+            await on_event(value)
+
+    saved = await state_store.checkpoint(
+        "prepared_dataset:v1:" + digest(request.model_dump(mode="json"))
+    )
+    if saved is not None:
+        rows, sizes = saved["rows"], saved["sizes"]
+    elif request.dataset.inputs is not None:
+        rows = list(request.dataset.inputs)
+    else:
+        if request.roles.generation is None:
+            raise ValueError("generation_model_required")
+        target = models[request.roles.generation]
+        adaptive = request.semantics.generation_version == "dataset-v5"
+        minimum = list(sizes)
+        if adaptive and not labeled:
+            minimum[0] = request.dataset.training_minimum
+        rows = await generate_native(
+            spec,
+            sum(sizes),
+            _Calls(transport, "generation"),
+            event,
+            run_id=digest(request.model_dump(mode="json")),
+            resolve_model=lambda: request.roles.generation,
+            classify_failure=lambda _: "fatal",
+            request_bytes=lambda payload: len(canonical(prepare_request(target, payload)).encode()),
+            concurrency=request.limits.max_concurrency,
+            excluded=excluded,
+            version=request.semantics.generation_version,
+            exact=True,
+            length_floor=customer_length_floor(training_spec(spec, request.seed, stratify=True)),
+            private_exclusions=True,
+            sampling_seed=request.seed,
+            minimum_total=sum(minimum) if adaptive else None,
+            required_family_count=max(1, sum(n > 0 for n in sizes)),
+        )
+        if adaptive:
+            if not sum(minimum) <= len(rows) <= sum(sizes):
+                raise ValueError("insufficient_evidence")
+            sizes[0] -= sum(sizes) - len(rows)
+    for row in rows:
+        if not isinstance(row, dict) or not isinstance(row.get("input"), dict):
+            raise ValueError("insufficient_evidence")
+        validate_inputs(spec, row["input"])
+    ensure_evaluation_isolation(rows, excluded, [])
+    if request.dataset.inputs is not None:
+        train, development, selection, calibration, final = partition(
+            rows, sizes, request.seed, exact=True
+        )
+    else:
+        train, development, selection, calibration, final = split_native(
+            rows, sizes, request.seed, version=request.semantics.generation_version, exact=True
+        )
+    if labeled:
+        train, development = labeled["training"], labeled["development"]
+        final = [*final, *labeled["confirmation"]]
+        if not train:
+            raise ValueError("task_training_support_required")
+    assert_no_secrets(rows, models.values())
+    await state_store.checkpoint(
+        "prepared_dataset:v1:" + digest(request.model_dump(mode="json")),
+        {"rows": rows, "sizes": sizes},
+    )
+
+    def resolve_payload(payload, target, policy):
+        bounded, count, limit = resolve(
+            payload, target, policy, body=lambda value, _: value, estimator_for=lambda _: None
+        )
+        prepare_request(target, bounded)
+        return bounded, count, limit
+
+    # Local endpoints explicitly expose chat/structured-output/tools only. Native
+    # primitives are not advertised unless their actual transport is implemented.
+    primitives = []
+    contexts = {key: model.context_length for key, model in models.items()}
+    fit = ChunkFit(
+        models,
+        spec.output_token_policy,
+        corpus_rows(spec),
+        instruction_envelope=request.semantics.instruction_envelope,
+        resolve_payload=resolve_payload,
+    )
+    smaller = list(request.roles.candidates)
+    space = candidates(
+        spec,
+        smaller,
+        extra=predefined(
+            spec,
+            smaller,
+            primitives,
+            extended=True,
+            chunking=True,
+            contexts=contexts,
+            null_policy=True,
+            span_contract=request.semantics.span_recipes,
+            fit=fit,
+        ),
+    )
+    for plan in space:
+        validate_program(plan, spec)
+    return PreparedCompilation(
+        spec,
+        space[0],
+        space,
+        train,
+        development,
+        selection,
+        calibration,
+        final,
+        primitives,
+        contexts,
+        fit,
+    )
