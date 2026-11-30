@@ -22,6 +22,7 @@ those files when assembling an offline wheelhouse, container, or redistribution.
 | ConfigSpace (search extra) | Search configuration space | [BSD-3-Clause; includes NetworkX notices](https://github.com/automl/ConfigSpace/blob/main/LICENSE) |
 | gepa (search extra) | Reflective prompt refinement | [MIT](https://github.com/gepa-ai/gepa/blob/main/LICENSE) |
 | pytest (test extra) | Tests | [MIT](https://github.com/pytest-dev/pytest/blob/main/LICENSE) |
+| pytest-asyncio (test extra) | Async tests | [Apache-2.0](https://github.com/pytest-dev/pytest-asyncio/blob/main/LICENSE) |
 | cryptography (test extra) | Ephemeral TLS test certificates | [Apache-2.0 OR BSD-3-Clause](https://github.com/pyca/cryptography/blob/main/LICENSE) |
 
 The separate runtime distribution includes the fixed tokenizer rank data and its

@@ -25,7 +25,7 @@ seldon-compiler = "seldon_compiler.cli:main"
 
 [project.optional-dependencies]
 search = ["smac==2.4.1", "ConfigSpace==1.2.1", "gepa==0.1.4"]
-test = ["pytest>=7", "cryptography>=43"]
+test = ["pytest>=7", "pytest-asyncio>=0.25", "cryptography>=43"]
 
 [tool.setuptools.packages.find]
 include = ["seldon_compiler*"]
