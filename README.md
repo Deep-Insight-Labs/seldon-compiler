@@ -20,7 +20,7 @@ locks. Start from a tagged checkout:
 ```sh
 git clone https://github.com/Deep-Insight-Labs/seldon-compiler.git
 cd seldon-compiler
-git checkout compiler-v0.1.0.dev0
+git checkout compiler-v0.1.0.dev1
 python3.12 -m venv .venv
 . .venv/bin/activate
 python -m pip install '.[search]'
@@ -129,3 +129,16 @@ HTTP servers; these checks are not claims of model quality or paid-provider
 qualification. The installed-wheel probe rejects private platform imports and
 editable installs. Public CI runs from an installed distribution outside the
 source checkout. See [security reporting](SECURITY.md).
+
+
+## Provider adapters
+
+`LocalTransport` preserves the supplied asynchronous provider's `invoke` method.
+An adapter supplies validated `models` and `network` metadata and the same async
+`invoke(model_id, payload, *, role, operation_id)` contract as `LocalProvider`.
+It must enforce its endpoint and credential authority on every physical dispatch.
+The compiler still owns durable admission, protected resources and receipt replay.
+Changing adapter model/network metadata after transport construction fails before
+provider dispatch; create a new compatible run/configuration instead. This seam
+allows external custody and worker dispatch without copying keys into environment
+variables or bypassing compiler accounting.

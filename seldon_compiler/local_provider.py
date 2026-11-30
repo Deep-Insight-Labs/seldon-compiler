@@ -31,6 +31,7 @@ from .local_models import LocalModel, NetworkPolicy, SecretReference, endpoint_u
 _CODES = frozenset(
     {
         "model_not_configured",
+        "provider_configuration_changed",
         "invocation_identity_invalid",
         "request_invalid",
         "model_capability_unsupported",
@@ -95,7 +96,9 @@ def _address_allowed(value, policy, scheme):
         address = ipaddress.ip_address(value)
         if isinstance(address, ipaddress.IPv6Address) and address.ipv4_mapped:
             address = address.ipv4_mapped
-        if isinstance(address, ipaddress.IPv6Address) and (address.sixtofour or address.teredo):
+        if isinstance(address, ipaddress.IPv6Address) and (
+            address.sixtofour or address.teredo
+        ):
             return False
         if (
             address in _METADATA
@@ -110,7 +113,10 @@ def _address_allowed(value, policy, scheme):
             return False
         if address.is_global:
             return True
-        return any(address in ipaddress.ip_network(network) for network in policy.allowed_networks)
+        return any(
+            address in ipaddress.ip_network(network)
+            for network in policy.allowed_networks
+        )
     except ValueError:
         return False
 
@@ -125,7 +131,10 @@ class _PolicyResolver(AbstractResolver):
         if (
             not results
             or len(results) > 32
-            or any(not _address_allowed(row["host"], self.policy, self.scheme) for row in results)
+            or any(
+                not _address_allowed(row["host"], self.policy, self.scheme)
+                for row in results
+            )
         ):
             raise ProviderCallError("endpoint_not_allowed", dispatched=False)
         return results
@@ -168,7 +177,9 @@ def _secret(reference: SecretReference | None):
 def _tls(policy):
     context = None
     try:
-        context = ssl.create_default_context(cafile=str(policy.ca_file) if policy.ca_file else None)
+        context = ssl.create_default_context(
+            cafile=str(policy.ca_file) if policy.ca_file else None
+        )
     except (OSError, ValueError):
         pass
     if context is None:
@@ -194,12 +205,17 @@ def prepare_request(model: LocalModel, payload: dict) -> dict:
         )
         tool = output_tool(body)
         if (tool and "tools" not in model.capabilities) or (
-            body.get("response_format") and "structured_output" not in model.capabilities
+            body.get("response_format")
+            and "structured_output" not in model.capabilities
         ):
             raise ProviderCallError("model_capability_unsupported", dispatched=False)
         prepared = request.model_dump(exclude={"id", "model"}, exclude_none=True)
         prepared, _, _ = resolve(
-            prepared, model, REQUEST, body=lambda value, _: value, estimator_for=lambda _: None
+            prepared,
+            model,
+            REQUEST,
+            body=lambda value, _: value,
+            estimator_for=lambda _: None,
         )
         if len(canonical(prepared).encode()) > 262144:
             raise ValueError
@@ -247,9 +263,9 @@ def _decode(data, request, secret):
         choices = raw["choices"]
         if not isinstance(choices, list) or len(choices) != 1:
             raise ValueError
-        if choices[0].get("finish_reason") == "content_filter" or choices[0]["message"].get(
-            "refusal"
-        ):
+        if choices[0].get("finish_reason") == "content_filter" or choices[0][
+            "message"
+        ].get("refusal"):
             raise ProviderCallError("provider_refusal", dispatched=True)
         output = decode_output(raw, request)
         if _contains_secret(output, secret):
@@ -267,7 +283,14 @@ def _decode(data, request, secret):
         result = output, *tokens
     except ProviderCallError as exc:
         code = exc.code
-    except (ValueError, TypeError, KeyError, IndexError, AttributeError, RecursionError):
+    except (
+        ValueError,
+        TypeError,
+        KeyError,
+        IndexError,
+        AttributeError,
+        RecursionError,
+    ):
         code = "provider_response_invalid"
     if code:
         raise ProviderCallError(code, dispatched=True)
@@ -307,7 +330,9 @@ class LocalProvider:
             literal = ipaddress.ip_address(url.host)
         except ValueError:
             pass
-        if literal is not None and not _address_allowed(str(literal), self.network, url.scheme):
+        if literal is not None and not _address_allowed(
+            str(literal), self.network, url.scheme
+        ):
             raise ProviderCallError("endpoint_not_allowed", dispatched=False)
         request = prepare_request(model, payload)
         secret = await asyncio.to_thread(_secret, model.credential)
@@ -332,45 +357,56 @@ class LocalProvider:
         code, dispatched, output = None, None, None
         start = time.monotonic()
         try:
-            async with aiohttp.ClientSession(
-                connector=connector,
-                trust_env=False,
-                cookie_jar=aiohttp.DummyCookieJar(),
-                timeout=aiohttp.ClientTimeout(
-                    total=timeout,
-                    connect=min(10, timeout),
-                    sock_connect=min(10, timeout),
-                    sock_read=timeout,
-                ),
-                auto_decompress=False,
-            ) as session:
-                async with session.post(
-                    url, data=canonical(request).encode(), headers=headers, allow_redirects=False
-                ) as upstream:
-                    dispatched = True
-                    if 300 <= upstream.status < 400:
-                        code = "provider_redirect_refused"
-                    elif upstream.status != 200:
-                        code = "provider_http_failed"
-                    elif upstream.headers.get("Content-Encoding", "identity").lower() != "identity":
-                        code = "provider_response_invalid"
-                    elif (
-                        upstream.content_length is not None
-                        and upstream.content_length > self.network.response_max_bytes
-                    ):
-                        code = "provider_response_too_large"
-                    else:
-                        data = bytearray()
-                        async for chunk in upstream.content.iter_chunked(65536):
-                            data.extend(chunk)
-                            if len(data) > self.network.response_max_bytes:
-                                code = "provider_response_too_large"
-                                break
-                        if code is None:
-                            output = _decode(data, request, secret)
+            async with (
+                aiohttp.ClientSession(
+                    connector=connector,
+                    trust_env=False,
+                    cookie_jar=aiohttp.DummyCookieJar(),
+                    timeout=aiohttp.ClientTimeout(
+                        total=timeout,
+                        connect=min(10, timeout),
+                        sock_connect=min(10, timeout),
+                        sock_read=timeout,
+                    ),
+                    auto_decompress=False,
+                ) as session,
+                session.post(
+                    url,
+                    data=canonical(request).encode(),
+                    headers=headers,
+                    allow_redirects=False,
+                ) as upstream,
+            ):
+                dispatched = True
+                if 300 <= upstream.status < 400:
+                    code = "provider_redirect_refused"
+                elif upstream.status != 200:
+                    code = "provider_http_failed"
+                elif (
+                    upstream.headers.get("Content-Encoding", "identity").lower()
+                    != "identity"
+                ):
+                    code = "provider_response_invalid"
+                elif (
+                    upstream.content_length is not None
+                    and upstream.content_length > self.network.response_max_bytes
+                ):
+                    code = "provider_response_too_large"
+                else:
+                    data = bytearray()
+                    async for chunk in upstream.content.iter_chunked(65536):
+                        data.extend(chunk)
+                        if len(data) > self.network.response_max_bytes:
+                            code = "provider_response_too_large"
+                            break
+                    if code is None:
+                        output = _decode(data, request, secret)
         except ProviderCallError as exc:
             code, dispatched = exc.code, exc.dispatched
-        except (aiohttp.ClientConnectorCertificateError, aiohttp.ClientConnectorSSLError):
+        except (
+            aiohttp.ClientConnectorCertificateError,
+            aiohttp.ClientConnectorSSLError,
+        ):
             code, dispatched = "provider_tls_failed", False
         except aiohttp.ClientConnectorError:
             code, dispatched = "provider_connection_failed", False

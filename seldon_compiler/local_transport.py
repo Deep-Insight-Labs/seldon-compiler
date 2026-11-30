@@ -13,7 +13,12 @@ from dataclasses import asdict, dataclass
 from decimal import Decimal
 
 from .contracts import digest
-from .local_provider import LocalProvider, ProviderCallError, ProviderResponse, prepare_request
+from .local_provider import (
+    LocalProvider,
+    ProviderCallError,
+    ProviderResponse,
+    prepare_request,
+)
 from .local_state import LocalRunStore, LocalStateError
 
 
@@ -48,26 +53,55 @@ async def _settle(awaitable):
 class LocalTransport:
     def __init__(self, provider: LocalProvider, state: LocalRunStore):
         # Freeze configuration independently of mutable caller-owned dictionaries.
-        self._provider = LocalProvider(list(provider.models.values()), provider.network)
+        self._provider = provider
+        self._frozen = LocalProvider(list(provider.models.values()), provider.network)
+        self._metadata_digest = self._provider_digest()
         self._state = state
         self.configuration_digest = digest(
             {
                 "models": [
-                    self._provider.models[key].model_dump(mode="json", exclude={"credential"})
+                    self._frozen.models[key].model_dump(
+                        mode="json", exclude={"credential"}
+                    )
+                    for key in sorted(self._frozen.models)
+                ],
+                "network": self._frozen.network.model_dump(mode="json"),
+            }
+        )
+
+    def _provider_digest(self):
+        return digest(
+            {
+                "models": [
+                    self._provider.models[key].model_dump(mode="json")
                     for key in sorted(self._provider.models)
                 ],
                 "network": self._provider.network.model_dump(mode="json"),
             }
         )
 
+    def _verify_configuration(self):
+        if self._provider_digest() != self._metadata_digest:
+            raise ProviderCallError("provider_configuration_changed", dispatched=False)
+
     @property
     def models(self):
-        return {key: value.model_copy(deep=True) for key, value in self._provider.models.items()}
+        return {
+            key: value.model_copy(deep=True)
+            for key, value in self._frozen.models.items()
+        }
 
     async def invoke(
-        self, model_id: str, payload: dict, *, role: str, operation_id: str, pool: str | None = None
+        self,
+        model_id: str,
+        payload: dict,
+        *,
+        role: str,
+        operation_id: str,
+        pool: str | None = None,
     ) -> InvocationReceipt:
-        model = self._provider.models.get(model_id)
+        self._verify_configuration()
+        model = self._frozen.models.get(model_id)
         if model is None:
             raise ProviderCallError("model_not_configured", dispatched=False)
         wire = prepare_request(model, payload)
@@ -85,7 +119,7 @@ class LocalTransport:
             {
                 "wire": wire,
                 "model": model.model_dump(mode="json", exclude={"credential"}),
-                "network": self._provider.network.model_dump(mode="json"),
+                "network": self._frozen.network.model_dump(mode="json"),
             }
         )
         attempt = await self._state.reserve(
@@ -128,10 +162,12 @@ class LocalTransport:
         }
         logger = logging.getLogger(__name__)
         logger.info(
-            "local_provider_started", extra=context | {"operation": "local_provider_started"}
+            "local_provider_started",
+            extra=context | {"operation": "local_provider_started"},
         )
         try:
             async with asyncio.timeout_at(deadline):
+                self._verify_configuration()
                 response = await self._provider.invoke(
                     model_id,
                     {key: value for key, value in wire.items() if key != "model"},
@@ -139,11 +175,16 @@ class LocalTransport:
                     operation_id=operation_id,
                 )
         except ProviderCallError as exc:
-            settle = self._state.not_sent if exc.dispatched is False else self._state.mark_uncertain
+            settle = (
+                self._state.not_sent
+                if exc.dispatched is False
+                else self._state.mark_uncertain
+            )
             await _settle(settle(operation_id))
             logger.warning(
                 "local_provider_failed",
-                extra=context | {"operation": "local_provider_failed", "error_type": exc.code},
+                extra=context
+                | {"operation": "local_provider_failed", "error_type": exc.code},
             )
             raise
         except BaseException as exc:
@@ -151,7 +192,10 @@ class LocalTransport:
             logger.warning(
                 "local_provider_interrupted",
                 extra=context
-                | {"operation": "local_provider_interrupted", "error_type": type(exc).__name__},
+                | {
+                    "operation": "local_provider_interrupted",
+                    "error_type": type(exc).__name__,
+                },
             )
             raise
         cost = (
@@ -184,12 +228,18 @@ class LocalTransport:
                 logger.error(
                     "local_receipt_recovery_failed",
                     extra=context
-                    | {"operation": "local_receipt_recovery_failed", "error_type": exc.code},
+                    | {
+                        "operation": "local_receipt_recovery_failed",
+                        "error_type": exc.code,
+                    },
                 )
             raise
         logger.info(
             "local_provider_completed",
             extra=context
-            | {"operation": "local_provider_completed", "duration_ms": response.elapsed_ms},
+            | {
+                "operation": "local_provider_completed",
+                "duration_ms": response.elapsed_ms,
+            },
         )
         return InvocationReceipt(response, cost, replayed=False, cost_bound_usd=bound)
