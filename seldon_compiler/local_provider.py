@@ -15,6 +15,7 @@ import re
 import socket
 import ssl
 import time
+from copy import deepcopy
 from dataclasses import dataclass
 from typing import Any
 
@@ -89,6 +90,7 @@ class ProviderResponse:
     input_tokens: int | None
     output_tokens: int | None
     elapsed_ms: float
+    error: str | None = None
 
 
 def _address_allowed(value, policy, scheme):
@@ -96,9 +98,7 @@ def _address_allowed(value, policy, scheme):
         address = ipaddress.ip_address(value)
         if isinstance(address, ipaddress.IPv6Address) and address.ipv4_mapped:
             address = address.ipv4_mapped
-        if isinstance(address, ipaddress.IPv6Address) and (
-            address.sixtofour or address.teredo
-        ):
+        if isinstance(address, ipaddress.IPv6Address) and (address.sixtofour or address.teredo):
             return False
         if (
             address in _METADATA
@@ -113,10 +113,7 @@ def _address_allowed(value, policy, scheme):
             return False
         if address.is_global:
             return True
-        return any(
-            address in ipaddress.ip_network(network)
-            for network in policy.allowed_networks
-        )
+        return any(address in ipaddress.ip_network(network) for network in policy.allowed_networks)
     except ValueError:
         return False
 
@@ -131,10 +128,7 @@ class _PolicyResolver(AbstractResolver):
         if (
             not results
             or len(results) > 32
-            or any(
-                not _address_allowed(row["host"], self.policy, self.scheme)
-                for row in results
-            )
+            or any(not _address_allowed(row["host"], self.policy, self.scheme) for row in results)
         ):
             raise ProviderCallError("endpoint_not_allowed", dispatched=False)
         return results
@@ -177,9 +171,7 @@ def _secret(reference: SecretReference | None):
 def _tls(policy):
     context = None
     try:
-        context = ssl.create_default_context(
-            cafile=str(policy.ca_file) if policy.ca_file else None
-        )
+        context = ssl.create_default_context(cafile=str(policy.ca_file) if policy.ca_file else None)
     except (OSError, ValueError):
         pass
     if context is None:
@@ -187,7 +179,7 @@ def _tls(policy):
     return context
 
 
-def prepare_request(model: LocalModel, payload: dict) -> dict:
+def _prepare_chat(model: LocalModel, payload: dict) -> dict:
     """Validate and freeze the exact bounded wire request before local admission."""
     code = None
     prepared = None
@@ -205,8 +197,7 @@ def prepare_request(model: LocalModel, payload: dict) -> dict:
         )
         tool = output_tool(body)
         if (tool and "tools" not in model.capabilities) or (
-            body.get("response_format")
-            and "structured_output" not in model.capabilities
+            body.get("response_format") and "structured_output" not in model.capabilities
         ):
             raise ProviderCallError("model_capability_unsupported", dispatched=False)
         prepared = request.model_dump(exclude={"id", "model"}, exclude_none=True)
@@ -237,6 +228,56 @@ def prepare_request(model: LocalModel, payload: dict) -> dict:
     return {"model": model.upstream_model, **prepared}
 
 
+def prepare_invocation(model: LocalModel, payload: dict) -> tuple[dict, dict, int]:
+    """Freeze wire bytes, executable input and the financial output allowance.
+
+    Native encoder protocols do not send ``max_tokens`` on the wire. Its bound
+    remains mandatory for admission, and primitive metadata remains in identity
+    because it controls output normalization even when wire bytes coincide.
+    """
+    if model.protocol == "openai-chat-completions":
+        wire = _prepare_chat(model, payload)
+        return wire, {k: v for k, v in wire.items() if k != "model"}, wire["max_tokens"]
+    from seldon_runtime.native_adapter import native_request
+
+    code = None
+    try:
+        source = deepcopy(payload)
+        body = dict(source)
+        body.pop(MARKER, None)
+        primitive = body.pop("primitive")
+        if set(body) - _WIRE_FIELDS or not isinstance(primitive, dict):
+            raise ValueError
+        # Validate instructions without dropping the primitive's source/config.
+        RequestContract.model_validate({"id": "local", "model": model.upstream_model, **body})
+        if type(source.get("max_tokens")) is not int or source["max_tokens"] < 1:
+            raise ProviderCallError("token_limit", dispatched=False)
+        bounded, _, output_limit = resolve(
+            source,
+            model,
+            REQUEST,
+            body=lambda value, target: native_request(target, value)[1],
+            estimator_for=lambda _: None,
+        )
+        wire = native_request(model, bounded)[1]
+        if len(canonical(wire).encode()) > 262144:
+            raise ValueError
+        # Keep the policy frozen for provider revalidation (not sent upstream).
+        if MARKER in source:
+            bounded[MARKER] = source[MARKER]
+        return wire, bounded, output_limit
+    except ProviderCallError as exc:
+        code = exc.code
+    except (ValueError, TypeError, KeyError, AttributeError, ValidationError) as exc:
+        code = "token_limit" if str(exc) == "token_limit" else "request_invalid"
+    raise ProviderCallError(code, dispatched=False)
+
+
+def prepare_request(model: LocalModel, payload: dict) -> dict:
+    """Exact provider body; transport admission separately retains native bounds."""
+    return prepare_invocation(model, payload)[0]
+
+
 def _contains_secret(value, secret):
     if secret is None:
         return False
@@ -263,9 +304,9 @@ def _decode(data, request, secret):
         choices = raw["choices"]
         if not isinstance(choices, list) or len(choices) != 1:
             raise ValueError
-        if choices[0].get("finish_reason") == "content_filter" or choices[0][
-            "message"
-        ].get("refusal"):
+        if choices[0].get("finish_reason") == "content_filter" or choices[0]["message"].get(
+            "refusal"
+        ):
             raise ProviderCallError("provider_refusal", dispatched=True)
         output = decode_output(raw, request)
         if _contains_secret(output, secret):
@@ -295,6 +336,65 @@ def _decode(data, request, secret):
     if code:
         raise ProviderCallError(code, dispatched=True)
     return result
+
+
+def _decode_native(data, model, payload, secret):
+    from seldon_runtime.native_adapter import normalize_native
+    from seldon_runtime.native_schema import NATIVE_CONTRACT_ERRORS
+
+    code = None
+    try:
+        raw = json.loads(data)
+        canonical(raw)
+        if _contains_secret(raw, secret):
+            raise ProviderCallError("provider_response_rejected", dispatched=True)
+        if not isinstance(raw, dict):
+            raise TypeError
+        # System One hosts may wrap protocol data; normalization and identity
+        # checks must inspect the same body as the shared hosted wire adapter.
+        if model.protocol == "system_one":
+            from seldon_runtime.system_one import unwrap
+
+            normalized_body = unwrap(raw, model.native_profile)
+        else:
+            normalized_body = raw
+        if not isinstance(normalized_body, dict):
+            raise TypeError
+        usage = normalized_body.get("usage") or {}
+        usage = usage if isinstance(usage, dict) else {}
+        tokens = tuple(
+            value if type(value) is int and value >= 0 else None
+            for value in (
+                usage.get("prompt_tokens", usage.get("input_tokens")),
+                usage.get("completion_tokens", usage.get("output_tokens")),
+            )
+        )
+        error = None
+        output = None
+        if normalized_body.get("model") and normalized_body["model"] != model.upstream_model:
+            error = "model_identity_changed"
+        else:
+            try:
+                output = normalize_native(model, payload, raw)
+            except (ValueError, TypeError, KeyError, IndexError, AttributeError) as exc:
+                error = (
+                    str(exc) if str(exc) in NATIVE_CONTRACT_ERRORS else "invalid_provider_output"
+                )
+        # A protocol response with unusable output is still a completed paid
+        # attempt. Preserve usage so candidate failure cannot erase its charge.
+        return output, *tokens, error
+    except ProviderCallError as exc:
+        code = exc.code
+    except (
+        ValueError,
+        TypeError,
+        KeyError,
+        IndexError,
+        AttributeError,
+        RecursionError,
+    ):
+        code = "provider_response_invalid"
+    raise ProviderCallError(code, dispatched=True)
 
 
 class LocalProvider:
@@ -330,11 +430,9 @@ class LocalProvider:
             literal = ipaddress.ip_address(url.host)
         except ValueError:
             pass
-        if literal is not None and not _address_allowed(
-            str(literal), self.network, url.scheme
-        ):
+        if literal is not None and not _address_allowed(str(literal), self.network, url.scheme):
             raise ProviderCallError("endpoint_not_allowed", dispatched=False)
-        request = prepare_request(model, payload)
+        request, invocation, _ = prepare_invocation(model, payload)
         secret = await asyncio.to_thread(_secret, model.credential)
         context = await asyncio.to_thread(_tls, self.network)
         timeout = self.network.timeout_seconds
@@ -344,7 +442,9 @@ class LocalProvider:
             "Accept-Encoding": "identity",
         }
         if secret is not None:
-            headers["Authorization"] = "Bearer " + secret
+            headers[model.auth_header] = (
+                "Bearer " + secret if model.auth_header == "Authorization" else secret
+            )
         resolver = _PolicyResolver(self.network, url.scheme)
         connector = aiohttp.TCPConnector(
             resolver=resolver,
@@ -382,10 +482,7 @@ class LocalProvider:
                     code = "provider_redirect_refused"
                 elif upstream.status != 200:
                     code = "provider_http_failed"
-                elif (
-                    upstream.headers.get("Content-Encoding", "identity").lower()
-                    != "identity"
-                ):
+                elif upstream.headers.get("Content-Encoding", "identity").lower() != "identity":
                     code = "provider_response_invalid"
                 elif (
                     upstream.content_length is not None
@@ -400,7 +497,11 @@ class LocalProvider:
                             code = "provider_response_too_large"
                             break
                     if code is None:
-                        output = _decode(data, request, secret)
+                        output = (
+                            _decode(data, request, secret)
+                            if model.protocol == "openai-chat-completions"
+                            else _decode_native(data, model, invocation, secret)
+                        )
         except ProviderCallError as exc:
             code, dispatched = exc.code, exc.dispatched
         except (
@@ -420,4 +521,8 @@ class LocalProvider:
         # not reachable through __context__, even for callers inspecting errors.
         if code:
             raise ProviderCallError(code, dispatched=dispatched)
-        return ProviderResponse(*output, elapsed_ms=(time.monotonic() - start) * 1000)
+        return ProviderResponse(
+            *output[:3],
+            elapsed_ms=(time.monotonic() - start) * 1000,
+            error=output[3] if len(output) == 4 else None,
+        )

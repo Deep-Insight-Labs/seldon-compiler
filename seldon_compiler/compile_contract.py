@@ -145,15 +145,20 @@ def validate_configuration(
     )
     if not required <= models.keys():
         raise ValueError("model_not_configured")
+    chat_roles = {call.model for call in request.spec.calls}
+    chat_roles.update(
+        v for k, v in request.roles.model_dump().items() if k != "candidates" and v is not None
+    )
+    if any("chat" not in models[name].capabilities for name in chat_roles):
+        raise ValueError("role_requires_chat_model")
     policy = request.preferences
     if (
         policy.objective == "cost"
         or policy.max_cost_per_1000 is not None
         or policy.max_cost_ratio is not None
         or request.limits.max_cost_usd is not None
-    ):
-        if any(models[name].prices is None for name in required):
-            raise ValueError("price_required")
+    ) and any(models[name].prices is None for name in required):
+        raise ValueError("price_required")
     return models
 
 

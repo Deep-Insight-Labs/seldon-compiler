@@ -4,8 +4,9 @@ import json
 from contextlib import asynccontextmanager
 
 from aiohttp import web
-from seldon_compiler.local_models import LocalModel, NetworkPolicy
 from yarl import URL
+
+from seldon_compiler.local_models import LocalModel, NetworkPolicy
 
 
 def model(endpoint, **kwargs):
@@ -19,6 +20,46 @@ def model(endpoint, **kwargs):
         max_output_tokens=256,
         **kwargs,
     )
+
+
+def native_model(endpoint, *, protocol="system_one", **kwargs):
+    values = {
+        "id": "native",
+        "upstream_model": "system-one-deployment"
+        if protocol == "system_one"
+        else "fastino/gliner2.5-multi-v1",
+        "endpoint": endpoint,
+        "protocol": protocol,
+        "capabilities": ("choice",) if protocol == "system_one" else ("extract",),
+        "native_modes": ("legacy", "pairs")
+        if protocol == "system_one"
+        else ("legacy", "spans", "records"),
+        "native_answers": ("choice", "boolean", "noul", "score")
+        if protocol == "system_one"
+        else (),
+        "context_length": 8192,
+        "max_output_tokens": 256,
+        "revision": "qualified-deployment-1",
+    }
+    return LocalModel(**(values | kwargs))
+
+
+def native_payload(kind="choice", **changes):
+    primitive = (
+        {
+            "kind": "choice",
+            "config": {
+                "questions": {"release": {"type": "choice", "options": ["retain", "exclude"]}}
+            },
+        }
+        if kind == "choice"
+        else {
+            "kind": "extract",
+            "source": "Ada works here",
+            "config": {"mode": "spans", "labels": {"PERSON": "A person's name"}},
+        }
+    )
+    return payload(primitive=primitive, **changes)
 
 
 def policy(endpoint, **kwargs):

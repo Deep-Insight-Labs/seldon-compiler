@@ -9,12 +9,13 @@ from dataclasses import asdict, replace
 from decimal import Decimal
 
 from seldon_runtime.executor import Execution, execute, validate_inputs
-from seldon_runtime.output_budget import resolve
+from seldon_runtime.native_adapter import validate_native_config
+from seldon_runtime.output_budget import MARKER, resolve
 from seldon_runtime.program_validation import validate_program
 
 from .assessment import ExecutionFailure, failure_details
 from .contracts import FunctionSpec, digest
-from .local_provider import ProviderCallError
+from .local_provider import ProviderCallError, prepare_invocation
 from .local_state import LocalStateError
 
 
@@ -34,7 +35,12 @@ class LocalBatch:
 
     def __init__(self, spec, transport, state, semantics, models, *, pool=None):
         self.spec = FunctionSpec.model_validate(spec.model_dump(mode="json"))
-        self.transport, self.state, self.semantics, self.pool = transport, state, semantics, pool
+        self.transport, self.state, self.semantics, self.pool = (
+            transport,
+            state,
+            semantics,
+            pool,
+        )
         self.models = {key: model.model_copy(deep=True) for key, model in models.items()}
         self._slots = asyncio.Semaphore(state.limits.max_concurrency)
         self._existing_only = {}
@@ -49,6 +55,9 @@ class LocalBatch:
 
     async def ensure(self, plan, rows, phase, *, timing, existing_only, terminal_jobs):
         validate_program(plan, self.spec)
+        for step in plan.steps:
+            if step.op in {"choice", "extract"}:
+                validate_native_config(self.models[step.model], step.op, step.config)
         for row in rows:
             validate_inputs(self.spec, row["input"], plan)
         self._existing_only[(plan.digest, phase)] = existing_only
@@ -72,13 +81,18 @@ class LocalBatch:
             model = self.models.get(model_id)
             if model is None:
                 raise ProviderCallError("model_not_configured", dispatched=False)
-            bounded, _, _ = resolve(
-                payload,
-                model,
-                self.spec.output_token_policy,
-                body=lambda value, _: value,
-                estimator_for=lambda _: None,
-            )
+            if model.protocol != "openai-chat-completions":
+                _, bounded, _ = prepare_invocation(
+                    model, {MARKER: self.spec.output_token_policy, **payload}
+                )
+            else:
+                bounded, _, _ = resolve(
+                    payload,
+                    model,
+                    self.spec.output_token_policy,
+                    body=lambda value, _: value,
+                    estimator_for=lambda _: None,
+                )
             if "max_tokens" not in bounded:
                 raise ProviderCallError("request_output_limit_required", dispatched=False)
             identity = digest([model_id, bounded])
@@ -87,9 +101,15 @@ class LocalBatch:
             operation = "execute:" + digest([key, identity, occurrence])
             async with self._slots:
                 receipt = await self.transport.invoke(
-                    model_id, bounded, role="candidate", operation_id=operation, pool=self.pool
+                    model_id,
+                    bounded,
+                    role="candidate",
+                    operation_id=operation,
+                    pool=self.pool,
                 )
             receipts.append(receipt)
+            if receipt.response.error:
+                raise ValueError(receipt.response.error)
             return receipt.response.output
 
         def costs():

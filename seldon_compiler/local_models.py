@@ -6,9 +6,17 @@ import ipaddress
 import re
 from decimal import Decimal
 from pathlib import Path
-from typing import Literal
+from typing import Any, Literal
 
-from pydantic import AwareDatetime, BaseModel, ConfigDict, Field, field_validator, model_validator
+from pydantic import (
+    AwareDatetime,
+    BaseModel,
+    ConfigDict,
+    Field,
+    field_validator,
+    model_serializer,
+    model_validator,
+)
 from yarl import URL
 
 
@@ -62,15 +70,42 @@ class LocalModel(_Config):
     id: str = Field(min_length=1, max_length=256)
     upstream_model: str = Field(min_length=1, max_length=256)
     endpoint: str = Field(min_length=1, max_length=2048)
-    protocol: Literal["openai-chat-completions"]
-    capabilities: tuple[Literal["chat", "structured_output", "tools"], ...] = Field(
-        min_length=1, max_length=3
+    protocol: Literal["openai-chat-completions", "fastino_gliner", "system_one"]
+    capabilities: tuple[Literal["chat", "structured_output", "tools", "extract", "choice"], ...] = (
+        Field(min_length=1, max_length=3)
     )
+    native_modes: tuple[str, ...] = ()
+    native_answers: tuple[str, ...] = ()
+    native_max_levels: int = Field(default=10, strict=True, ge=2, le=10)
+    native_profile: dict[str, Any] = Field(default_factory=dict)
+    auth_header: Literal["Authorization", "X-API-Key", "api-key"] = "Authorization"
     context_length: int = Field(strict=True, ge=1, le=100_000_000)
     max_output_tokens: int = Field(strict=True, ge=1, le=10_000_000)
     revision: str | None = Field(default=None, max_length=256)
     credential: SecretReference | None = None
     prices: ModelPrices | None = None
+
+    @property
+    def upstream_model_name(self) -> str:
+        """Shared native wire/context adapters use the provider's model identity."""
+        return self.upstream_model
+
+    @model_serializer(mode="wrap")
+    def compatible_dump(self, handler):
+        value = handler(self)
+        if self.protocol == "openai-chat-completions":
+            # Resume identities predate native metadata. New default fields must
+            # not make an unchanged chat endpoint look like a different model.
+            for key in (
+                "native_modes",
+                "native_answers",
+                "native_max_levels",
+                "native_profile",
+            ):
+                value.pop(key, None)
+            if self.auth_header == "Authorization":
+                value.pop("auth_header", None)
+        return value
 
     @field_validator("endpoint")
     @classmethod
@@ -79,8 +114,23 @@ class LocalModel(_Config):
 
     @model_validator(mode="after")
     def valid_capabilities(self):
-        if "chat" not in self.capabilities or len(set(self.capabilities)) != len(self.capabilities):
-            raise ValueError("model_capabilities_invalid")
+        if self.protocol == "openai-chat-completions":
+            if (
+                "chat" not in self.capabilities
+                or set(self.capabilities) - {"chat", "structured_output", "tools"}
+                or len(set(self.capabilities)) != len(self.capabilities)
+                or self.native_modes
+                or self.native_answers
+                or self.native_profile
+                or self.native_max_levels != 10
+            ):
+                raise ValueError("model_capabilities_invalid")
+        else:
+            from seldon_runtime.native_adapter import validate_native_model
+
+            if not self.revision:
+                raise ValueError("native_model_revision_required")
+            validate_native_model(self)
         return self
 
 

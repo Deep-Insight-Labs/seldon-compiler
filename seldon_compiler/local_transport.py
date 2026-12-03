@@ -17,7 +17,7 @@ from .local_provider import (
     LocalProvider,
     ProviderCallError,
     ProviderResponse,
-    prepare_request,
+    prepare_invocation,
 )
 from .local_state import LocalRunStore, LocalStateError
 
@@ -60,9 +60,7 @@ class LocalTransport:
         self.configuration_digest = digest(
             {
                 "models": [
-                    self._frozen.models[key].model_dump(
-                        mode="json", exclude={"credential"}
-                    )
+                    self._frozen.models[key].model_dump(mode="json", exclude={"credential"})
                     for key in sorted(self._frozen.models)
                 ],
                 "network": self._frozen.network.model_dump(mode="json"),
@@ -86,10 +84,7 @@ class LocalTransport:
 
     @property
     def models(self):
-        return {
-            key: value.model_copy(deep=True)
-            for key, value in self._frozen.models.items()
-        }
+        return {key: value.model_copy(deep=True) for key, value in self._frozen.models.items()}
 
     async def invoke(
         self,
@@ -104,12 +99,12 @@ class LocalTransport:
         model = self._frozen.models.get(model_id)
         if model is None:
             raise ProviderCallError("model_not_configured", dispatched=False)
-        wire = prepare_request(model, payload)
+        wire, invocation, output_limit = prepare_invocation(model, payload)
         prices = model.prices
         bound = (
             (
                 Decimal(model.context_length) * prices.input_per_million
-                + Decimal(wire["max_tokens"]) * prices.output_per_million
+                + Decimal(output_limit) * prices.output_per_million
             )
             / Decimal(1_000_000)
             if prices is not None
@@ -120,6 +115,7 @@ class LocalTransport:
                 "wire": wire,
                 "model": model.model_dump(mode="json", exclude={"credential"}),
                 "network": self._frozen.network.model_dump(mode="json"),
+                **({"native_invocation": invocation} if "primitive" in invocation else {}),
             }
         )
         attempt = await self._state.reserve(
@@ -127,7 +123,7 @@ class LocalTransport:
             role=role,
             model=model_id,
             request_digest=identity,
-            max_output_tokens=wire["max_tokens"],
+            max_output_tokens=output_limit,
             cost_bound_usd=bound,
             pool=pool,
         )
@@ -170,21 +166,16 @@ class LocalTransport:
                 self._verify_configuration()
                 response = await self._provider.invoke(
                     model_id,
-                    {key: value for key, value in wire.items() if key != "model"},
+                    invocation,
                     role=role,
                     operation_id=operation_id,
                 )
         except ProviderCallError as exc:
-            settle = (
-                self._state.not_sent
-                if exc.dispatched is False
-                else self._state.mark_uncertain
-            )
+            settle = self._state.not_sent if exc.dispatched is False else self._state.mark_uncertain
             await _settle(settle(operation_id))
             logger.warning(
                 "local_provider_failed",
-                extra=context
-                | {"operation": "local_provider_failed", "error_type": exc.code},
+                extra=context | {"operation": "local_provider_failed", "error_type": exc.code},
             )
             raise
         except BaseException as exc:

@@ -173,7 +173,10 @@ def chunk_plans(spec, models, primitives, size, *, null_policy=False, overlap=No
                                 id="answer",
                                 op="merge_labels",
                                 inputs=["labels#"],
-                                config={"rule": rule, **({"order": order} if order else {})},
+                                config={
+                                    "rule": rule,
+                                    **({"order": order} if order else {}),
+                                },
                                 output_schema=spec.output_schema,
                             ),
                         ],
@@ -383,7 +386,11 @@ def predefined(
                                     version="function-plan-v2",
                                     steps=[
                                         *prefix,
-                                        Step(id="reduction", op="decimal_sum", inputs=[ref]),
+                                        Step(
+                                            id="reduction",
+                                            op="decimal_sum",
+                                            inputs=[ref],
+                                        ),
                                         Step(
                                             id="answer",
                                             op="object",
@@ -403,7 +410,8 @@ def predefined(
             plans.extend(
                 [
                     Plan(
-                        steps=[Step(id="answer", op="copy", inputs=[binding.source])], fallback=True
+                        steps=[Step(id="answer", op="copy", inputs=[binding.source])],
+                        fallback=True,
                     ),
                     Plan(
                         steps=[Step(id="answer", op="parse_json", inputs=[binding.source])],
@@ -556,7 +564,10 @@ def predefined(
                                             Step(
                                                 id="records",
                                                 op="assemble_records",
-                                                inputs=["mentions#", "relations#/relations"],
+                                                inputs=[
+                                                    "mentions#",
+                                                    "relations#/relations",
+                                                ],
                                                 config={"fields": names},
                                             ),
                                             Step(
@@ -616,7 +627,9 @@ def predefined(
             and properties
             and all(p.get("type") == "string" for p in properties.values())
         ):
-            from seldon_runtime.gliner_normalize import CONSTRAINED_CLASSIFICATION_MODELS
+            from seldon_runtime.gliner_normalize import (
+                CONSTRAINED_CLASSIFICATION_MODELS,
+            )
 
             from .construction import label_definitions
 
@@ -625,7 +638,11 @@ def predefined(
             )
             # Descriptions need constrained classification; elsewhere the request
             # would be refused before dispatch, so the candidate is never built.
-            if descriptions and primitive["model"] in CONSTRAINED_CLASSIFICATION_MODELS:
+            if (
+                descriptions
+                and primitive.get("upstream_model", primitive["model"])
+                in CONSTRAINED_CLASSIFICATION_MODELS
+            ):
                 plans.append(
                     Plan(
                         steps=[
@@ -652,7 +669,12 @@ def predefined(
     if chunking:
         plans.extend(
             chunked_recipes(
-                spec, models, primitives, contexts or {}, null_policy=null_policy, fit=fit
+                spec,
+                models,
+                primitives,
+                contexts or {},
+                null_policy=null_policy,
+                fit=fit,
             )
         )
     return plans
@@ -813,7 +835,14 @@ _MENTION_TEXT_KEYS = {
     "phrase",
     "span",
 }
-_CATALOG_NAME_KEYS = {"name", "title", "label", "canonical_name", "entity_name", "display_name"}
+_CATALOG_NAME_KEYS = {
+    "name",
+    "title",
+    "label",
+    "canonical_name",
+    "entity_name",
+    "display_name",
+}
 
 
 def _escaped(key):
@@ -821,7 +850,7 @@ def _escaped(key):
 
 
 def _id_like(key):
-    return key == "id" or key.endswith("_id") or key.endswith("Id") or key in {"key", "uid"}
+    return key == "id" or key.endswith(("_id", "Id")) or key in {"key", "uid"}
 
 
 def _unique_key(rows, accept):
@@ -874,7 +903,11 @@ def link_output_roles(fields):
     named ``status``); of the other two, the one naming a mention is the mention.
     """
     if set(fields) == {"mention_id", "candidate_id", "status"}:
-        return {"mention_id": "mention_id", "candidate_id": "candidate_id", "status": "status"}
+        return {
+            "mention_id": "mention_id",
+            "candidate_id": "candidate_id",
+            "status": "status",
+        }
     if len(fields) != 3:
         return None
     status = [
@@ -1010,7 +1043,12 @@ def linking_recipes(spec, models, primitives, *, extended=False):
                         "items": collection.get("items", {}),
                     },
                 ),
-                Step(id="answer", op="object", inputs=["renamed#"], config={"fields": [field]}),
+                Step(
+                    id="answer",
+                    op="object",
+                    inputs=["renamed#"],
+                    config={"fields": [field]},
+                ),
             ]
         if any(step.op == "extract" for step in prefix):
             if not models:
@@ -1042,7 +1080,11 @@ def linking_recipes(spec, models, primitives, *, extended=False):
                 fallback=True,
                 steps=[
                     *prefix,
-                    Step(id="links", op="exact_links", inputs=[mention_ref, arrays["catalog"]]),
+                    Step(
+                        id="links",
+                        op="exact_links",
+                        inputs=[mention_ref, arrays["catalog"]],
+                    ),
                     *finish,
                 ],
             )
@@ -1096,7 +1138,9 @@ def linking_recipes(spec, models, primitives, *, extended=False):
                             retrieve,
                             decision,
                             Step(
-                                id="links", op="resolve_links", inputs=["retrieval#", "decisions#"]
+                                id="links",
+                                op="resolve_links",
+                                inputs=["retrieval#", "decisions#"],
                             ),
                             *finish,
                         ],

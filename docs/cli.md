@@ -76,11 +76,53 @@ part of the artifact. Full dataset rows and report payloads are never implicitly
 exported. Hashes detect changes relative to the manifest; they do not authenticate
 an untrusted compiler or artifact publisher.
 
-The initial local transport and exported artifacts support OpenAI-compatible chat
-steps and supported deterministic runtime operators. Native `choice`/`extract`
-steps and generated Python kernels cannot currently be exported; unsupported
-transport/export capabilities fail explicitly. They do not silently become a
+The local transport and exported artifacts support OpenAI-compatible chat,
+configured native `choice`/`extract` steps and supported deterministic runtime
+operators. Native export requires runtime `0.1.1.dev3`. Generated Python kernels
+remain unsupported; unsupported capabilities fail explicitly without becoming a
 different algorithm or a hosted request.
+
+## Native candidate models
+
+In the unreleased compiler dev2/runtime dev3 pair, add native models to `models`
+and their IDs to `roles.candidates`. Reference, generation, construction, reflection,
+judge and evaluator roles still require chat models. For example:
+
+```json
+{
+  "id": "pii-extractor",
+  "upstream_model": "fastino/gliner2.5-multi-v1",
+  "endpoint": "https://api.fastino.ai/v1/chat/completions",
+  "protocol": "fastino_gliner",
+  "capabilities": ["extract"],
+  "native_modes": ["legacy", "spans", "records"],
+  "revision": "operator-verified-deployment-revision",
+  "context_length": 4096,
+  "max_output_tokens": 4096,
+  "auth_header": "X-API-Key",
+  "credential": {"env": "FASTINO_API_KEY"}
+}
+```
+
+Configure the actual endpoint's supported modes, revision and limits; the example
+does not qualify an endpoint or establish task quality. `endpoint` is the complete
+POST URL, not a base URL. Permit its origin in `network.allowed_origins`. Add known
+prices with provenance for monetary budgets; missing prices/usage stay unknown.
+
+For System One use `protocol: "system_one"`, `capabilities: ["choice"]`,
+`native_modes: ["legacy", "pairs"]` and `native_answers` chosen from `choice`,
+`boolean`, `noul`, `score`. `native_max_levels` bounds score levels. Optional
+`native_profile.host` freezes `state_form` (`messages`, `json`, `text`),
+`legend_format` (`object`, `array`) and `envelope` (`none`, `workers_ai`). Authentication
+uses `Authorization` (Bearer), `X-API-Key` or `api-key` as configured. Profiles do
+not override the complete configured endpoint or relax network policy.
+
+The exporter records native capabilities and model identity, not endpoint/auth
+configuration. Supply runtime bindings for every used native/chat model and any
+reference fallback. `seldon_runtime.native_adapter.native_request` and
+`normalize_native` provide the portable wire conversion; the caller still owns
+HTTP, TLS, credential handling, timeouts and bounded responses. Same shared recipes
+do not guarantee the same live result with different models or frozen semantics.
 
 ## Build inventory
 

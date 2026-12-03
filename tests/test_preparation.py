@@ -4,6 +4,7 @@ import asyncio
 
 import pytest
 from provider_cases import model, policy
+
 from seldon_compiler.compile_contract import CompileRequest
 from seldon_compiler.local_provider import LocalProvider
 from seldon_compiler.local_state import LocalRunStore
@@ -57,6 +58,51 @@ def test_supplied_groups_are_frozen_without_hidden_generation(tmp_path, function
                 )
                 assert len(prepared.space) >= 2
                 assert [len(v) for v in prepared.screens] == [32, 80, 160]
+            assert (await state.usage()).calls == 0
+
+    asyncio.run(scenario())
+
+
+@pytest.mark.parametrize("kind", ["choice", "extract"])
+def test_native_capabilities_enter_shared_recipes_without_chat_substitution(
+    tmp_path, function_spec, kind
+):
+    from test_native_journey import native_case
+
+    from seldon_compiler.recipes import predefined
+    from seldon_compiler.search import candidates
+
+    async def scenario():
+        request, config = native_case(function_spec, "https://inference.example/native", kind)
+        provider = LocalProvider(list(config.models), config.network)
+        async with LocalRunStore(
+            tmp_path / "native", identity="b" * 64, limits=request.limits
+        ) as state:
+            prepared = await prepare(request, LocalTransport(provider, state), state)
+            assert prepared.primitives[0]["kind"] == kind
+            assert any(s.op == kind for p in prepared.space for s in p.steps)
+            assert not any(
+                s.op == "llm" and s.model == "native" for p in prepared.space for s in p.steps
+            )
+            # The same production recipes, fed the same capabilities and frozen
+            # policy, produce the native candidates admitted by preparation.
+            shared = predefined(
+                prepared.spec,
+                [],
+                prepared.primitives,
+                extended=True,
+                chunking=True,
+                contexts=prepared.contexts,
+                null_policy=True,
+                span_contract=request.semantics.span_recipes,
+                fit=prepared.fit,
+            )
+            shared_digests = {p.digest for p in candidates(prepared.spec, [], extra=shared)}
+            assert all(
+                p.digest in shared_digests
+                for p in prepared.space
+                if any(s.op == kind for s in p.steps)
+            )
             assert (await state.usage()).calls == 0
 
     asyncio.run(scenario())

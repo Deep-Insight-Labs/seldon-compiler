@@ -63,13 +63,15 @@ def export_artifact(
     if len(alternatives) != 1 or not alternatives[0].eligible:
         raise ExportError("candidate_not_eligible")
     candidate = alternatives[0]
-    if any(step.op in {"generated_kernel", "choice", "extract"} for step in candidate.plan.steps):
+    if any(step.op == "generated_kernel" for step in candidate.plan.steps):
         raise ExportError("artifact_operation_unsupported")
     samples = candidate.evidence.get("samples")
     if type(samples) is not int or samples <= 0:
         raise ExportError("candidate_evidence_invalid")
     models = {model.id: model for model in config.models}
-    required = {step.model for step in candidate.plan.steps if step.op == "llm"}
+    required = {
+        step.model for step in candidate.plan.steps if step.op in {"llm", "choice", "extract"}
+    }
     if candidate.plan.fallback:
         required.update(call.model for call in result.spec.calls)
     if not required <= models.keys():
@@ -83,6 +85,17 @@ def export_artifact(
                 context_length=models[name].context_length,
                 max_output_tokens=models[name].max_output_tokens,
                 revision=models[name].revision,
+                **(
+                    {
+                        "upstream_model": models[name].upstream_model,
+                        "native_modes": models[name].native_modes,
+                        "native_profile": models[name].native_profile,
+                        "native_answers": models[name].native_answers,
+                        "native_max_levels": models[name].native_max_levels,
+                    }
+                    if models[name].protocol != "openai-chat-completions"
+                    else {}
+                ),
             ).model_dump(mode="json")
             for name in sorted(required)
         }

@@ -115,7 +115,10 @@ class _Publication:
             pins=self.pins,
             **kwargs,
         )
-        self._metadata = {"outcomes": built.outcomes, "recommendation": built.recommendation}
+        self._metadata = {
+            "outcomes": built.outcomes,
+            "recommendation": built.recommendation,
+        }
         saved = {"alternatives": built.alternatives, "metadata": self._metadata}
         key = "local_report:" + digest(saved)
         await self.state.checkpoint(key, saved)
@@ -238,6 +241,9 @@ async def _compile(request, *, provider, state_store, on_event, progress) -> Com
     transport = LocalTransport(provider, state_store)
     prepared = await prepare(request, transport, state_store, on_event=event)
     spec, reference, space = prepared.spec, prepared.reference, list(prepared.space)
+    chat_candidates = [
+        key for key in request.roles.candidates if "chat" in models[key].capabilities
+    ]
     progress.spec = spec
     train, development, final = prepared.train, prepared.development, prepared.final
     semantics, policy = request.semantics, request.preferences
@@ -266,13 +272,18 @@ async def _compile(request, *, provider, state_store, on_event, progress) -> Com
         timing_profile["concurrency"] = min(
             timing_profile["concurrency"], request.limits.max_concurrency
         )
-    frozen_runtime = {"runtime_policy": runtime_policy, "timing_profile": timing_profile}
+    frozen_runtime = {
+        "runtime_policy": runtime_policy,
+        "timing_profile": timing_profile,
+    }
     if await state_store.checkpoint("runtime_policy", frozen_runtime) != frozen_runtime:
         raise LocalStateError("runtime_policy_changed")
     measurements = MeasurementState()
     progress.observations = measurements.observations
     options = MeasurementOptions(
-        task_mode=task_mode, semantics=semantics.evaluation_semantics, drain_terminal_errors=True
+        task_mode=task_mode,
+        semantics=semantics.evaluation_semantics,
+        drain_terminal_errors=True,
     )
     batch = LocalBatch(spec, transport, state_store, semantics, models)
     final_batch = LocalBatch(spec, transport, state_store, semantics, models, pool="confirmation")
@@ -342,7 +353,8 @@ async def _compile(request, *, provider, state_store, on_event, progress) -> Com
             timing=timing,
             run_id=request_digest,
             assess=partial(
-                assess_execution, terminal_exceptions=(LocalStateError, ProviderCallError)
+                assess_execution,
+                terminal_exceptions=(LocalStateError, ProviderCallError),
             ),
         )
         progress.measurements.append({"phase": phase, **asdict(measured)})
@@ -515,18 +527,22 @@ async def _compile(request, *, provider, state_store, on_event, progress) -> Com
                 def cutoff(self):
                     return measurements.report_cutoff
 
-                async def begin(self, round_id):
+                async def begin(self, round_id, screen=screen):
                     await event({"stage": "search", "round": round_id, "fidelity": len(screen)})
 
                 async def available(self):
                     return await available(), {"live_jobs": 0}
 
-                async def bounds(self, unmeasured):
+                async def bounds(self, unmeasured, screen=screen, ref_screen=ref_screen):
                     return {p.digest: bound(p, len(screen), ref_screen) for p in unmeasured}
 
                 async def planned(self, round_id, snapshot):
                     await event(
-                        {"stage": "search", "round": round_id, "scheduled": len(snapshot["chosen"])}
+                        {
+                            "stage": "search",
+                            "round": round_id,
+                            "scheduled": len(snapshot["chosen"]),
+                        }
                     )
 
                 async def stopped(self, round_id, reason, snapshot):
@@ -544,7 +560,7 @@ async def _compile(request, *, provider, state_store, on_event, progress) -> Com
                         await available(),
                     )
 
-                async def ensure(self, members, *, existing_only):
+                async def ensure(self, members, *, existing_only, screen=screen):
                     for plan in members:
                         await batch.ensure(
                             plan,
@@ -556,11 +572,17 @@ async def _compile(request, *, provider, state_store, on_event, progress) -> Com
                         )
                     return DispatchResult(False)
 
-                async def measure(self, plan):
+                async def measure(self, plan, screen=screen):
                     return await measure(plan, screen, "search:structural")
 
                 async def started(self, plan, mode, current):
-                    await event({"stage": "search", "candidate": plan.digest, "status": "started"})
+                    await event(
+                        {
+                            "stage": "search",
+                            "candidate": plan.digest,
+                            "status": "started",
+                        }
+                    )
 
                 async def completed(self, plan, result, mode, current):
                     await event(
@@ -603,7 +625,11 @@ async def _compile(request, *, provider, state_store, on_event, progress) -> Com
             )
             history.extend(current)
             observed = select_report_alternatives(
-                history, ref_screen, space, quality_reliable=quality_reliable, limit=len(space)
+                history,
+                ref_screen,
+                space,
+                quality_reliable=quality_reliable,
+                limit=len(space),
             )
             eligible = promote_screen(
                 eligible,
@@ -624,7 +650,7 @@ async def _compile(request, *, provider, state_store, on_event, progress) -> Com
 
             extra = await propose_programs(
                 spec,
-                list(request.roles.candidates),
+                chat_candidates,
                 prepared.primitives,
                 _Calls(transport, "construction"),
                 proposal_event,
@@ -633,13 +659,13 @@ async def _compile(request, *, provider, state_store, on_event, progress) -> Com
                 contract=semantics.structural_proposal,
                 payload=proposal_payload(
                     spec,
-                    list(request.roles.candidates),
+                    chat_candidates,
                     prepared.primitives,
                     guidance=semantics.structural_proposal,
                     registry_version=(semantics.feedback_admission or {}).get("registry"),
                 ),
             )
-            space = candidates(spec, list(request.roles.candidates), extra=[*space[1:], *extra])
+            space = candidates(spec, chat_candidates, extra=[*space[1:], *extra])
         await native()
         if (
             policy.gepa
@@ -663,7 +689,7 @@ async def _compile(request, *, provider, state_store, on_event, progress) -> Com
             for parent_index, parent_measurement in enumerate(parents if retained else []):
                 parent = next(p for p in space if p.digest == parent_measurement.key)
 
-                async def reflect(value, proposal):
+                async def reflect(value, proposal, parent_index=parent_index):
                     return await _Calls(transport, "reflection").call(
                         request.roles.reflection,
                         {
@@ -688,7 +714,12 @@ async def _compile(request, *, provider, state_store, on_event, progress) -> Com
 
                 async def execute_one(plan, row, phase):
                     return await batch.execute(
-                        plan, row, phase, asyncio.Event(), score=True, terminal_jobs=None
+                        plan,
+                        row,
+                        phase,
+                        asyncio.Event(),
+                        score=True,
+                        terminal_jobs=None,
                     )
 
                 descendants = await refine(
@@ -856,7 +887,10 @@ async def _compile(request, *, provider, state_store, on_event, progress) -> Com
             candidate_id=item["plan_digest"],
             plan=Plan.model_validate(item["program"]),
             eligible=item["deployment_eligible"],
-            evidence={**item["report"], "samples": item["report"]["candidate"]["samples"]},
+            evidence={
+                **item["report"],
+                "samples": item["report"]["candidate"]["samples"],
+            },
         )
         for item in result.alternatives
     )
@@ -865,7 +899,10 @@ async def _compile(request, *, provider, state_store, on_event, progress) -> Com
         if result.outcome not in {"completed", "no_executable_alternative"}
         else ("completed" if any(a.eligible for a in alternatives) else "no_alternative")
     )
-    report = result.evidence or {"alternatives": result.alternatives, "outcome": result.outcome}
+    report = result.evidence or {
+        "alternatives": result.alternatives,
+        "outcome": result.outcome,
+    }
     compiled = CompileResult(
         request_digest=request_digest,
         spec=spec,
@@ -964,7 +1001,11 @@ async def _feedback(
     context,
     event,
 ):
-    from .conditional_candidates import admission_rejection, direct_baselines, templates_v2
+    from .conditional_candidates import (
+        admission_rejection,
+        direct_baselines,
+        templates_v2,
+    )
     from .conditional_gates import baseline_evidence, generate
     from .constraint_feedback import eligible_parent
     from .datasets import nested
@@ -1080,7 +1121,10 @@ async def _feedback(
             rows,
             observations,
             _Calls(transport, "reflection"),
-            sorted(set(request.roles.candidates) | {c.model for c in spec.calls}),
+            sorted(
+                {key for key in request.roles.candidates if "chat" in models[key].capabilities}
+                | {c.model for c in spec.calls}
+            ),
             prepared.primitives,
             model=request.roles.reflection,
             round_index=round_index,
@@ -1159,7 +1203,9 @@ async def _feedback(
             if usage.known_cost_usd is None:
                 raise LocalStateError("price_required")
             if ceiling_reached(
-                usage.known_cost_usd, cap_record["baseline_usd"], cap_record["ceiling_usd"]
+                usage.known_cost_usd,
+                cap_record["baseline_usd"],
+                cap_record["ceiling_usd"],
             ):
                 value = replace(value, usd="0")
         return value

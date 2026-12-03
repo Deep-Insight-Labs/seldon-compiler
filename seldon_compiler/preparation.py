@@ -5,7 +5,8 @@ from __future__ import annotations
 from dataclasses import dataclass
 
 from seldon_runtime.executor import validate_inputs
-from seldon_runtime.output_budget import resolve
+from seldon_runtime.native_adapter import validate_native_config
+from seldon_runtime.output_budget import MARKER, resolve
 from seldon_runtime.program_validation import validate_program
 
 from .compile_contract import validate_judge
@@ -15,7 +16,7 @@ from .datasets import nested, partition
 from .evaluator_inference import infer_evaluator, inference_required
 from .frozen_options import dataset_layout
 from .generation import customer_length_floor, generate_native, split_native
-from .local_provider import prepare_request
+from .local_provider import prepare_invocation, prepare_request
 from .qualification import ensure_evaluation_isolation, evaluation_exclusions
 from .recipes import predefined
 from .run_files import assert_no_secrets
@@ -62,7 +63,10 @@ async def prepare(request, transport, state_store, *, on_event=None):
         if request.roles.evaluator is None:
             raise ValueError("evaluation_model_required")
         source = await infer_evaluator(
-            source, _Calls(transport, "evaluator"), model=request.roles.evaluator, task_metrics=True
+            source,
+            _Calls(transport, "evaluator"),
+            model=request.roles.evaluator,
+            task_metrics=True,
         )
     spec = FunctionSpec.model_validate(source)
     validate_judge(spec, request.roles)
@@ -127,7 +131,7 @@ async def prepare(request, transport, state_store, *, on_event=None):
             sizes[0] -= sum(sizes) - len(rows)
     for row in rows:
         if not isinstance(row, dict) or not isinstance(row.get("input"), dict):
-            raise ValueError("insufficient_evidence")
+            raise ValueError("insufficient_evidence")  # noqa: TRY004 - stable public error code
         validate_inputs(spec, row["input"])
     ensure_evaluation_isolation(rows, excluded, [])
     if request.dataset.inputs is not None:
@@ -136,7 +140,11 @@ async def prepare(request, transport, state_store, *, on_event=None):
         )
     else:
         train, development, selection, calibration, final = split_native(
-            rows, sizes, request.seed, version=request.semantics.generation_version, exact=True
+            rows,
+            sizes,
+            request.seed,
+            version=request.semantics.generation_version,
+            exact=True,
         )
     if labeled:
         train, development = labeled["training"], labeled["development"]
@@ -150,15 +158,34 @@ async def prepare(request, transport, state_store, *, on_event=None):
     )
 
     def resolve_payload(payload, target, policy):
+        if target.protocol != "openai-chat-completions":
+            _, bounded, limit = prepare_invocation(target, {MARKER: policy, **payload})
+            return bounded, len(canonical(bounded).encode()), limit
         bounded, count, limit = resolve(
-            payload, target, policy, body=lambda value, _: value, estimator_for=lambda _: None
+            payload,
+            target,
+            policy,
+            body=lambda value, _: value,
+            estimator_for=lambda _: None,
         )
         prepare_request(target, bounded)
         return bounded, count, limit
 
-    # Local endpoints explicitly expose chat/structured-output/tools only. Native
-    # primitives are not advertised unless their actual transport is implemented.
-    primitives = []
+    # Only explicitly configured candidate adapters enter search. Compiler roles
+    # such as generation/judging still require chat models.
+    primitives = [
+        {
+            "model": key,
+            "upstream_model": models[key].upstream_model,
+            "kind": kind,
+            "modes": list(models[key].native_modes),
+            "answers": list(models[key].native_answers),
+            "max_levels": models[key].native_max_levels,
+        }
+        for key in request.roles.candidates
+        for kind in ("choice", "extract")
+        if kind in models[key].capabilities
+    ]
     contexts = {key: model.context_length for key, model in models.items()}
     fit = ChunkFit(
         models,
@@ -167,7 +194,7 @@ async def prepare(request, transport, state_store, *, on_event=None):
         instruction_envelope=request.semantics.instruction_envelope,
         resolve_payload=resolve_payload,
     )
-    smaller = list(request.roles.candidates)
+    smaller = [key for key in request.roles.candidates if "chat" in models[key].capabilities]
     space = candidates(
         spec,
         smaller,
@@ -183,8 +210,19 @@ async def prepare(request, transport, state_store, *, on_event=None):
             fit=fit,
         ),
     )
+    supported = []
     for plan in space:
         validate_program(plan, spec)
+        try:
+            for step in plan.steps:
+                if step.op in {"choice", "extract"}:
+                    validate_native_config(models[step.model], step.op, step.config)
+        except ValueError:
+            # Recipes share hosted semantics; a configured native adapter may
+            # intentionally expose fewer modes or answer types.
+            continue
+        supported.append(plan)
+    space = supported
     return PreparedCompilation(
         spec,
         space[0],

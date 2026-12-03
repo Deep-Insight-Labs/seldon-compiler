@@ -79,11 +79,22 @@ async def optimize():
 
 Every invoked role is explicitly configured: reference/candidate, dataset
 generation, construction, reflection, evaluator inference and semantic judge.
-Unused roles can be omitted. OpenAI-compatible chat completions is the first
-supported custom protocol. Declare capabilities, context/output limits, optional
+Unused roles can be omitted. OpenAI-compatible chat completions supports reference
+and compiler roles. Native candidate protocols `system_one` and `fastino_gliner`
+are available in the unreleased dev2 source with runtime dev3. Declare supported
+native modes and answer types explicitly; only configured candidate models enter
+search. Native models require an upstream identity and revision. Declare
+capabilities, context/output limits, optional
 revision and optional USD prices with provenance. Unknown prices remain unknown;
 quality/latency objectives use finite call, output-token and time caps. Cost
 objectives and monetary budgets require prices.
+
+See [native model configuration](docs/cli.md#native-candidate-models) and the
+[integration work log](docs/native-parity-work-log.md). The source versions must
+be installed together until published: install the sibling runtime checkout with
+`python -m pip install ../seldon-runtime`, then install this checkout with
+`python -m pip install '.[search]'`. The tagged dev1 instructions above describe
+the previous published version, which does not support native candidates.
 
 Keys are environment/file references, never command-line values or exported
 credentials. HTTPS verifies certificates and hostnames; a private CA is supported.

@@ -3,6 +3,7 @@
 import pytest
 from provider_cases import model, policy
 from pydantic import ValidationError
+
 from seldon_compiler.compile_contract import (
     CompileRequest,
     LocalConfiguration,
@@ -92,7 +93,11 @@ def test_known_semantic_evaluation_requires_explicit_judge_before_execution(func
     if mode == "rubric":
         spec.update(
             evaluator="rubric",
-            rubric={"judge_model": "reference", "criteria": ["Follow instructions"], "checks": []},
+            rubric={
+                "judge_model": "reference",
+                "criteria": ["Follow instructions"],
+                "checks": [],
+            },
         )
     else:
         spec["evaluation"] = {
@@ -121,3 +126,20 @@ def test_required_preparation_roles_fail_validation_before_dispatch(function_spe
         match="generation_model_required" if role == "generation" else "evaluation_model_required",
     ):
         validate_configuration(CompileRequest.model_validate(raw), configuration())
+
+
+@pytest.mark.parametrize(
+    "role",
+    ["reference", "generation", "construction", "reflection", "judge", "evaluator"],
+)
+def test_native_models_cannot_fill_chat_roles(function_spec, role):
+    from test_native_journey import native_case
+
+    requested, configured = native_case(function_spec, "https://inference.example/native", "choice")
+    raw = requested.model_dump(mode="json")
+    if role == "reference":
+        raw["spec"]["calls"][0]["model"] = "native"
+    else:
+        raw["roles"][role] = "native"
+    with pytest.raises(ValueError, match="role_requires_chat_model"):
+        validate_configuration(CompileRequest.model_validate(raw), configured)
