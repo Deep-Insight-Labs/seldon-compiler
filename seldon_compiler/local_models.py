@@ -79,6 +79,9 @@ class LocalModel(_Config):
     native_max_levels: int = Field(default=10, strict=True, ge=2, le=10)
     native_profile: dict[str, Any] = Field(default_factory=dict)
     auth_header: Literal["Authorization", "X-API-Key", "api-key"] = "Authorization"
+    param_aliases: dict[Literal["max_tokens"], Literal["max_completion_tokens"]] = Field(
+        default_factory=dict
+    )
     context_length: int = Field(strict=True, ge=1, le=100_000_000)
     max_output_tokens: int = Field(strict=True, ge=1, le=10_000_000)
     revision: str | None = Field(default=None, max_length=256)
@@ -93,6 +96,8 @@ class LocalModel(_Config):
     @model_serializer(mode="wrap")
     def compatible_dump(self, handler):
         value = handler(self)
+        if not self.param_aliases:
+            value.pop("param_aliases", None)
         if self.protocol == "openai-chat-completions":
             # Resume identities predate native metadata. New default fields must
             # not make an unchanged chat endpoint look like a different model.
@@ -128,6 +133,8 @@ class LocalModel(_Config):
         else:
             from seldon_runtime.native_adapter import validate_native_model
 
+            if self.param_aliases:
+                raise ValueError("chat_parameter_alias_required")
             if not self.revision:
                 raise ValueError("native_model_revision_required")
             validate_native_model(self)

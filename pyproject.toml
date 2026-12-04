@@ -4,7 +4,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "seldon-compiler"
-version = "0.1.0.dev3"
+version = "0.1.0.dev4"
 description = "Local optimization and evaluation of explicit LLM Functions"
 readme = "README.md"
 license = "Elastic-2.0"

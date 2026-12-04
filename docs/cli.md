@@ -27,6 +27,14 @@ and operator-controlled network policy. Credentials use environment/file
 references. No command accepts a literal API key. An unused model's unavailable
 credential does not block validation; invoking that model still requires its key.
 
+For chat endpoints that require `max_completion_tokens`, add
+`"param_aliases": {"max_tokens": "max_completion_tokens"}` to that model's
+configuration. This is the only supported alias and is rejected for native models.
+Requests, output budgets and decoding keep the logical `max_tokens` contract; the
+field changes only in the outgoing HTTP body. An omitted or empty mapping preserves
+the existing request bytes and configuration identity. Changing the mapping changes
+the frozen model configuration and requires a new compilation run.
+
 Compile requires a fresh run directory. Resume uses its saved request; an optional
 `--request` must have the same digest. The identity freezes the request, configured
 model metadata and network policy. Credential references and values are excluded,

@@ -1,6 +1,18 @@
 # Changelog
 
-## 0.1.0.dev3 — production-readiness candidate
+## 0.1.0.dev4 — explicit chat token-field compatibility
+
+Caller-owned chat model configuration can declare
+`param_aliases: {"max_tokens": "max_completion_tokens"}` for endpoints requiring
+the latter field. This mirrors the hosted transport's existing mapping. Logical
+output budgets and decoding stay unchanged; mapped HTTP size is checked before
+dispatch. Empty/default mappings preserve existing identities and wire bytes;
+native models and unsupported mappings are rejected.
+
+This changes transport compatibility, not optimization policy or runtime artifact
+requirements. Runtime remains `0.1.1.dev3`.
+
+## 0.1.0.dev3 — 2026-12-04
 
 New standalone runs freeze `dataset-v6`: a shared generation planner selects a
 training-only representative and a batch that fits the model's output allowance.

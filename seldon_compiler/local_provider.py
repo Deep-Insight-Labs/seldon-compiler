@@ -238,8 +238,20 @@ def prepare_invocation(model: LocalModel, payload: dict) -> tuple[dict, dict, in
     because it controls output normalization even when wire bytes coincide.
     """
     if model.protocol == "openai-chat-completions":
-        wire = _prepare_chat(model, payload)
-        return wire, {k: v for k, v in wire.items() if k != "model"}, wire["max_tokens"]
+        logical = _prepare_chat(model, payload)
+        output_limit = logical["max_tokens"]
+        wire = dict(logical)
+        if model.param_aliases:
+            wire["max_completion_tokens"] = wire.pop("max_tokens")
+            # Aliases belong to the wire, never the logical budget or decoder.
+            body = {k: v for k, v in wire.items() if k != "model"}
+            size = len(canonical(body).encode())
+            if (
+                size > 262144
+                or size + 256 * len(body["messages"]) + output_limit > model.context_length
+            ):
+                raise ProviderCallError("token_limit", dispatched=False)
+        return wire, {k: v for k, v in logical.items() if k != "model"}, output_limit
     from seldon_runtime.native_adapter import native_request
 
     code = None
@@ -519,7 +531,7 @@ class LocalProvider:
                             break
                     if code is None:
                         output = (
-                            _decode(data, request, secret)
+                            _decode(data, invocation, secret)
                             if model.protocol == "openai-chat-completions"
                             else _decode_native(data, model, invocation, secret)
                         )
