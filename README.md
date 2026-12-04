@@ -20,7 +20,7 @@ locks. Start from a tagged checkout:
 ```sh
 git clone https://github.com/Deep-Insight-Labs/seldon-compiler.git
 cd seldon-compiler
-git checkout compiler-v0.1.0.dev1
+git checkout compiler-v0.1.0.dev3
 python3.12 -m venv .venv
 . .venv/bin/activate
 python -m pip install '.[search]'
@@ -81,7 +81,7 @@ Every invoked role is explicitly configured: reference/candidate, dataset
 generation, construction, reflection, evaluator inference and semantic judge.
 Unused roles can be omitted. OpenAI-compatible chat completions supports reference
 and compiler roles. Native candidate protocols `system_one` and `fastino_gliner`
-are available in the unreleased dev2 source with runtime dev3. Declare supported
+are supported with runtime `0.1.1.dev3`. Declare supported
 native modes and answer types explicitly; only configured candidate models enter
 search. Native models require an upstream identity and revision. Declare
 capabilities, context/output limits, optional
@@ -90,11 +90,8 @@ quality/latency objectives use finite call, output-token and time caps. Cost
 objectives and monetary budgets require prices.
 
 See [native model configuration](docs/cli.md#native-candidate-models) and the
-[integration work log](docs/native-parity-work-log.md). The source versions must
-be installed together until published: install the sibling runtime checkout with
-`python -m pip install ../seldon-runtime`, then install this checkout with
-`python -m pip install '.[search]'`. The tagged dev1 instructions above describe
-the previous published version, which does not support native candidates.
+[integration work log](docs/native-parity-work-log.md). The tagged compiler installs
+its exact runtime dependency. Earlier dev1 does not support native candidates.
 
 Keys are environment/file references, never command-line values or exported
 credentials. HTTPS verifies certificates and hostnames; a private CA is supported.
@@ -108,6 +105,22 @@ sent attempts without a receipt remain uncertain and are never automatically
 reissued. Cancellation drains in-flight work. Resume cannot enlarge a run's limits
 or reset spending, and replayed timings are not fresh latency samples. This is a
 single-process local budget, not organization-wide distributed spend enforcement.
+
+New standalone requests use `dataset-v6` synthetic generation. The compiler chooses
+a representative training input, plans batches against the configured generator's
+output allowance with 25% headroom, and freezes the request shape. It rejects a
+representative that cannot fit one output before calling the provider. Full source
+and labeled inputs remain unchanged; long-input coverage comes from genuine
+measurements, not generated padding. A smaller synthetic exemplar is not evidence
+that long customer inputs were tested. Chunked alternatives still require an actual
+split execution before export eligibility.
+
+Received truncated answers consume their recorded usage and trigger smaller new
+batches under the existing cumulative limits. A single-row truncation stops
+generation. Sent requests without a response remain uncertain and are never
+replayed. Failed parallel generation reports its successful siblings before
+stopping. Requests frozen with earlier dataset versions retain their original
+payloads and audit rules; resume does not migrate a run to v6.
 
 Run directories contain customer inputs and outputs: keep them private. Directories
 use mode 0700 and files 0600. Export omits endpoints and credentials, and removes

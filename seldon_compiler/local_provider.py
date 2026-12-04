@@ -78,9 +78,11 @@ _WIRE_FIELDS = frozenset(
 class ProviderCallError(ValueError):
     """Safe code and dispatch evidence only; never retains upstream exceptions."""
 
-    def __init__(self, code: str, *, dispatched: bool | None):
+    def __init__(self, code: str, *, dispatched: bool | None, upstream_status: int | None = None):
         self.code = code if code in _CODES else "provider_transport_failed"
         self.dispatched = dispatched
+        self.upstream_status = upstream_status
+        self.execution_terminal = upstream_status is not None
         super().__init__(self.code)
 
 
@@ -301,19 +303,6 @@ def _decode(data, request, secret):
         canonical(raw)  # Keep non-finite JSON outside the provider response contract.
         if _contains_secret(raw, secret):
             raise ProviderCallError("provider_response_rejected", dispatched=True)
-        choices = raw["choices"]
-        if not isinstance(choices, list) or len(choices) != 1:
-            raise ValueError
-        if choices[0].get("finish_reason") == "content_filter" or choices[0]["message"].get(
-            "refusal"
-        ):
-            raise ProviderCallError("provider_refusal", dispatched=True)
-        output = decode_output(raw, request)
-        if _contains_secret(output, secret):
-            raise ProviderCallError("provider_response_rejected", dispatched=True)
-        schema = request_schema(request)
-        if schema is not None and not Draft202012Validator(schema).is_valid(output):
-            raise ValueError
         usage = raw.get("usage") or {}
         if not isinstance(usage, dict):
             usage = {}
@@ -321,7 +310,38 @@ def _decode(data, request, secret):
             value if type(value) is int and value >= 0 else None
             for value in (usage.get("prompt_tokens"), usage.get("completion_tokens"))
         )
-        result = output, *tokens
+        # Output validity and financial certainty are independent. A failed
+        # answer must retain its known usage and replay without another send.
+        output, error = None, None
+        try:
+            choices = raw["choices"]
+            if not isinstance(choices, list) or len(choices) != 1:
+                raise ValueError
+            if choices[0].get("finish_reason") == "content_filter" or choices[0]["message"].get(
+                "refusal"
+            ):
+                error = "provider_refusal"
+            elif choices[0].get("finish_reason") == "length":
+                error = "provider_output_truncated"
+            else:
+                output = decode_output(raw, request)
+                if _contains_secret(output, secret):
+                    raise ProviderCallError("provider_response_rejected", dispatched=True)
+                schema = request_schema(request)
+                if schema is not None and not Draft202012Validator(schema).is_valid(output):
+                    raise ValueError
+        except ProviderCallError:
+            raise
+        except (
+            ValueError,
+            TypeError,
+            KeyError,
+            IndexError,
+            AttributeError,
+            RecursionError,
+        ):
+            output, error = None, "invalid_provider_output"
+        result = output, *tokens, error
     except ProviderCallError as exc:
         code = exc.code
     except (
@@ -454,7 +474,7 @@ class LocalProvider:
             ssl=context,
             limit=1,
         )
-        code, dispatched, output = None, None, None
+        code, dispatched, output, upstream_status = None, None, None, None
         start = time.monotonic()
         try:
             async with (
@@ -478,6 +498,7 @@ class LocalProvider:
                 ) as upstream,
             ):
                 dispatched = True
+                upstream_status = upstream.status
                 if 300 <= upstream.status < 400:
                     code = "provider_redirect_refused"
                 elif upstream.status != 200:
@@ -520,7 +541,7 @@ class LocalProvider:
         # Raise outside except blocks so upstream exceptions/request headers are
         # not reachable through __context__, even for callers inspecting errors.
         if code:
-            raise ProviderCallError(code, dispatched=dispatched)
+            raise ProviderCallError(code, dispatched=dispatched, upstream_status=upstream_status)
         return ProviderResponse(
             *output[:3],
             elapsed_ms=(time.monotonic() - start) * 1000,

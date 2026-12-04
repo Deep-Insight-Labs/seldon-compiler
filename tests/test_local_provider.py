@@ -13,6 +13,7 @@ from cryptography.hazmat.primitives import hashes, serialization
 from cryptography.hazmat.primitives.asymmetric import rsa
 from provider_cases import model, payload, policy, response, server
 from pydantic import ValidationError
+
 from seldon_compiler.local_models import ModelPrices, NetworkPolicy, SecretReference
 from seldon_compiler.local_provider import LocalProvider, ProviderCallError
 
@@ -142,7 +143,10 @@ def test_request_bounds_fail_before_dispatch(changes):
             provider = LocalProvider([model(endpoint)], policy(endpoint, allow_loopback_http=True))
             with pytest.raises(ProviderCallError) as exc:
                 await provider.invoke(
-                    "custom", payload(**changes), role="candidate", operation_id="bounded"
+                    "custom",
+                    payload(**changes),
+                    role="candidate",
+                    operation_id="bounded",
                 )
             assert exc.value.dispatched is False
 
@@ -226,7 +230,8 @@ def test_redirect_does_not_forward_credentials(monkeypatch):
 
 
 @pytest.mark.parametrize(
-    "mode", ["http_error", "secret_echo", "malformed", "oversize", "throttle", "disconnect"]
+    "mode",
+    ["http_error", "secret_echo", "malformed", "oversize", "throttle", "disconnect"],
 )
 def test_failures_are_bounded_safe_and_not_retried(monkeypatch, mode):
     monkeypatch.setenv("MODEL_KEY", "SECRET-marker")
@@ -260,6 +265,16 @@ def test_failures_are_bounded_safe_and_not_retried(monkeypatch, mode):
             assert "SECRET-marker" not in repr(exc.value.__dict__)
             assert exc.value.__context__ is None
             assert exc.value.dispatched is (None if mode == "disconnect" else True)
+            assert exc.value.upstream_status == (
+                None
+                if mode == "disconnect"
+                else 429
+                if mode == "throttle"
+                else 500
+                if mode == "http_error"
+                else 200
+            )
+            assert exc.value.execution_terminal is (mode != "disconnect")
 
     asyncio.run(run())
     assert seen == [True]
@@ -376,14 +391,16 @@ def test_custom_ca_and_hostname_validation(certificate):
             endpoint = numeric.replace("127.0.0.1", "localhost")
             networks = ("127.0.0.0/8", "::1/128")
             provider = LocalProvider(
-                [model(endpoint)], policy(endpoint, allowed_networks=networks, ca_file=cert)
+                [model(endpoint)],
+                policy(endpoint, allowed_networks=networks, ca_file=cert),
             )
             assert (
                 await provider.invoke("custom", payload(), role="candidate", operation_id="trusted")
             ).output == {"label": "positive"}
             for target, ca in ((endpoint, None), (numeric, cert)):
                 provider = LocalProvider(
-                    [model(target)], policy(target, allowed_networks=networks, ca_file=ca)
+                    [model(target)],
+                    policy(target, allowed_networks=networks, ca_file=ca),
                 )
                 with pytest.raises(ProviderCallError) as exc:
                     await provider.invoke(
@@ -423,7 +440,8 @@ def test_dns_rebinding_checked_at_connection(certificate, monkeypatch):
         async with server(handler, context) as numeric:
             endpoint = numeric.replace("127.0.0.1", "model.example.test")
             provider = LocalProvider(
-                [model(endpoint)], policy(endpoint, allowed_networks=("127.0.0.0/8",), ca_file=cert)
+                [model(endpoint)],
+                policy(endpoint, allowed_networks=("127.0.0.0/8",), ca_file=cert),
             )
             await provider.invoke("custom", payload(), role="candidate", operation_id="first")
             destination = "169.254.169.254"
@@ -448,7 +466,11 @@ def test_expired_certificate_is_rejected(tmp_path):
             endpoint = numeric.replace("127.0.0.1", "localhost")
             provider = LocalProvider(
                 [model(endpoint)],
-                policy(endpoint, allowed_networks=("127.0.0.0/8", "::1/128"), ca_file=expired),
+                policy(
+                    endpoint,
+                    allowed_networks=("127.0.0.0/8", "::1/128"),
+                    ca_file=expired,
+                ),
             )
             with pytest.raises(ProviderCallError) as exc:
                 await provider.invoke("custom", payload(), role="candidate", operation_id="expired")
@@ -469,7 +491,8 @@ def test_timeout_is_bounded_and_not_retried():
     async def run():
         async with server(handler) as endpoint:
             provider = LocalProvider(
-                [model(endpoint)], policy(endpoint, allow_loopback_http=True, timeout_seconds=0.02)
+                [model(endpoint)],
+                policy(endpoint, allow_loopback_http=True, timeout_seconds=0.02),
             )
             with pytest.raises(ProviderCallError) as exc:
                 await provider.invoke("custom", payload(), role="candidate", operation_id="timeout")
@@ -544,7 +567,10 @@ def test_escaped_credential_reflection_is_rejected(monkeypatch, position):
             )
             with pytest.raises(ProviderCallError) as exc:
                 await provider.invoke(
-                    "custom", payload(), role="candidate", operation_id="escaped-reflection"
+                    "custom",
+                    payload(),
+                    role="candidate",
+                    operation_id="escaped-reflection",
                 )
             assert exc.value.code == "provider_response_rejected"
             assert secret not in str(exc.value)

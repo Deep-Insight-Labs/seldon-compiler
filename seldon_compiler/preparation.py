@@ -52,7 +52,27 @@ class _Calls:
         receipt = await self.transport.invoke(
             model, payload, role=self.role, operation_id=operation
         )
+        if receipt.response.error:
+            from .generation_planning import ReceivedProviderError
+
+            raise ReceivedProviderError(
+                receipt.response.error,
+                accounting_state="settled" if receipt.cost_usd is not None else "unknown",
+            )
         return receipt.response.output
+
+
+def _generation_failure(error):
+    from .generation_planning import ReceivedProviderError, received_disposition
+    from .local_provider import ProviderCallError
+
+    if isinstance(error, ReceivedProviderError):
+        return received_disposition(error)
+    if isinstance(error, ProviderCallError) and error.dispatched is True:
+        status = getattr(error, "upstream_status", None)
+        if type(status) is int and (status in {408, 429, 504} or 500 <= status < 600):
+            return "transient"
+    return "fatal"
 
 
 async def prepare(request, transport, state_store, *, on_event=None):
@@ -102,7 +122,23 @@ async def prepare(request, transport, state_store, *, on_event=None):
         if request.roles.generation is None:
             raise ValueError("generation_model_required")
         target = models[request.roles.generation]
+        budgeted = request.semantics.generation_version == "dataset-v6"
         adaptive = request.semantics.generation_version == "dataset-v5"
+        generation_plan = None
+        if budgeted:
+            from .generation_planning import build
+
+            generation_plan = build(
+                spec,
+                training_spec(spec, request.seed, stratify=True),
+                lambda payload: resolve(
+                    payload,
+                    target,
+                    spec.output_token_policy,
+                    body=lambda value, _target: value,
+                    estimator_for=lambda _target: None,
+                ),
+            )
         minimum = list(sizes)
         if adaptive and not labeled:
             minimum[0] = request.dataset.training_minimum
@@ -113,7 +149,7 @@ async def prepare(request, transport, state_store, *, on_event=None):
             event,
             run_id=digest(request.model_dump(mode="json")),
             resolve_model=lambda: request.roles.generation,
-            classify_failure=lambda _: "fatal",
+            classify_failure=_generation_failure if budgeted else lambda _: "fatal",
             request_bytes=lambda payload: len(canonical(prepare_request(target, payload)).encode()),
             concurrency=request.limits.max_concurrency,
             excluded=excluded,
@@ -124,6 +160,7 @@ async def prepare(request, transport, state_store, *, on_event=None):
             sampling_seed=request.seed,
             minimum_total=sum(minimum) if adaptive else None,
             required_family_count=max(1, sum(n > 0 for n in sizes)),
+            generation_plan=generation_plan,
         )
         if adaptive:
             if not sum(minimum) <= len(rows) <= sum(sizes):

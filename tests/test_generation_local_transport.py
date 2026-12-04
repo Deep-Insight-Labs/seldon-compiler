@@ -6,6 +6,8 @@ import json
 import pytest
 from aiohttp import web
 from provider_cases import model, policy, response, server
+from seldon_runtime.output_budget import resolve
+
 from seldon_compiler.contracts import canonical, digest
 from seldon_compiler.generation import FAMILIES, generate_native, input_identity
 from seldon_compiler.local_models import LocalModel
@@ -14,7 +16,7 @@ from seldon_compiler.local_state import LocalRunStore, LocalStateError, RunLimit
 from seldon_compiler.local_transport import LocalTransport
 
 
-@pytest.mark.parametrize("version", ["dataset-v4", "dataset-v5"])
+@pytest.mark.parametrize("version", ["dataset-v4", "dataset-v5", "dataset-v6"])
 @pytest.mark.parametrize("fail_audit", [False, True])
 def test_generation_uses_customer_endpoint_and_never_reissues_paid_work(
     tmp_path, function_spec, version, fail_audit
@@ -72,6 +74,21 @@ def test_generation_uses_customer_endpoint_and_never_reissues_paid_work(
                     wire = prepare_request(target, payload)
                     return len(canonical(wire).encode()) + 256 * len(wire["messages"])
 
+                options = {}
+                if version == "dataset-v6":
+                    from seldon_compiler.generation_planning import build
+
+                    options["generation_plan"] = build(
+                        function_spec,
+                        function_spec,
+                        lambda payload: resolve(
+                            payload,
+                            target,
+                            "bounded_8192",
+                            body=lambda value, _: value,
+                            estimator_for=lambda _: None,
+                        ),
+                    )
                 return await generate_native(
                     function_spec,
                     20,
@@ -82,6 +99,7 @@ def test_generation_uses_customer_endpoint_and_never_reissues_paid_work(
                     classify_failure=lambda error: "fatal",
                     request_bytes=request_bytes,
                     version=version,
+                    **options,
                 )
 
             async with LocalRunStore(tmp_path / "run", identity=identity, limits=limits) as state:

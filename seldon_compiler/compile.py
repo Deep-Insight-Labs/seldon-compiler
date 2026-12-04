@@ -67,6 +67,8 @@ class _Calls:
             role=self.role,
             operation_id=operation,
         )
+        if receipt.response.error:
+            raise ValueError(receipt.response.error)
         return receipt.response.output
 
 

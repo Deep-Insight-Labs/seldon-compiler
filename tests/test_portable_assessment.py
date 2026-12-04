@@ -8,11 +8,17 @@ import pytest
 from aiohttp import web
 from assessment_cases import CapturedJudge, cases, spec_for
 from provider_cases import model, payload, policy, response, server
+
 from seldon_compiler.assessment import JudgeResponse, JudgmentError, LocalJudge, Scorer
 from seldon_compiler.evaluation import assess
 from seldon_compiler.judge_controls import run_controls
 from seldon_compiler.local_provider import LocalProvider, ProviderCallError
-from seldon_compiler.local_state import LocalRunStore, LocalStateError, ResourceReserve, RunLimits
+from seldon_compiler.local_state import (
+    LocalRunStore,
+    LocalStateError,
+    ResourceReserve,
+    RunLimits,
+)
 from seldon_compiler.local_transport import LocalTransport
 
 
@@ -24,7 +30,10 @@ class Judge:
     async def invoke(self, model_id, payload, *, role, operation_id, protect_qualification):
         self.roles.append(role)
         output = await self.captured.call(
-            model_id, payload, operation=operation_id, protect_qualification=protect_qualification
+            model_id,
+            payload,
+            operation=operation_id,
+            protect_qualification=protect_qualification,
         )
         return JudgeResponse(output, cost_usd=0.001, elapsed_ms=12)
 
@@ -111,7 +120,10 @@ def test_explicit_judge_identity_cache_and_parallel_calibration():
         calls = target.judge.captured.calls
         assert len(calls) == 41 and len({c["operation"] for c in calls}) == 41
         other = Scorer(
-            target.spec, judge=target.judge, judge_model="other-judge", judge_pin="frozen-pin"
+            target.spec,
+            judge=target.judge,
+            judge_model="other-judge",
+            judge_pin="frozen-pin",
         )
         await other.score_result(target.spec.inputs, {"count": 3})
         assert calls[0]["operation"] != calls[-1]["operation"]
@@ -192,9 +204,25 @@ def test_local_judge_spends_only_explicit_confirmation_authority(tmp_path):
     asyncio.run(scenario())
 
 
-def test_local_invalid_paid_judgment_retains_accounting(tmp_path):
+@pytest.mark.parametrize(
+    "kind,error,code",
+    [
+        ("semantic", JudgmentError, "invalid_judgment"),
+        ("json", ValueError, "invalid_provider_output"),
+        ("refusal", ValueError, "provider_refusal"),
+        ("length", ValueError, "provider_output_truncated"),
+    ],
+)
+def test_local_invalid_paid_judgment_retains_accounting(tmp_path, kind, error, code):
     async def handler(request):
-        return web.json_response(response({"scores": [True], "feedback": "Invalid score."}))
+        raw = response({"scores": [True], "feedback": "Invalid score."})
+        if kind == "json":
+            raw["choices"][0]["message"]["content"] = "invalid JSON"
+        elif kind == "refusal":
+            raw["choices"][0]["message"]["refusal"] = "declined"
+        elif kind == "length":
+            raw["choices"][0]["finish_reason"] = "length"
+        return web.json_response(raw)
 
     async def scenario():
         async with server(handler) as endpoint:
@@ -210,7 +238,7 @@ def test_local_invalid_paid_judgment_retains_accounting(tmp_path):
                     judge_model="custom",
                     judge_pin="pin",
                 )
-                with pytest.raises(JudgmentError, match="invalid_judgment"):
+                with pytest.raises(error, match=code):
                     await target.score_result(target.spec.inputs, {"count": 3})
                 usage = await state.usage()
                 assert usage.calls == 1 and usage.output_tokens == 4

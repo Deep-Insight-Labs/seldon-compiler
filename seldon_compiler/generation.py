@@ -12,6 +12,7 @@ from typing import Any, Literal, Protocol
 from jsonschema import Draft202012Validator
 
 from .contracts import canonical, digest
+from .generation_planning import GENERATION_VERSION as BUDGETED_GENERATION_VERSION
 
 GENERATION_VERSION = "dataset-v3"
 LEGACY_GENERATION_VERSION = "dataset-v2"
@@ -59,7 +60,12 @@ def generation_version(row):
 def generation_families(version):
     if version == LEGACY_GENERATION_VERSION:
         return LEGACY_FAMILIES
-    if version in {GENERATION_VERSION, INCREMENTAL_GENERATION_VERSION, ADAPTIVE_GENERATION_VERSION}:
+    if version in {
+        GENERATION_VERSION,
+        INCREMENTAL_GENERATION_VERSION,
+        ADAPTIVE_GENERATION_VERSION,
+        BUDGETED_GENERATION_VERSION,
+    }:
         return FAMILIES
     raise ValueError("generation_version_unsupported")
 
@@ -163,7 +169,7 @@ def agreed_duplicates(first, second, count, *, pairs_only=False):
 def audit_representatives(rows, audit):
     clusters = audit.get("duplicate_groups")
     if not isinstance(clusters, list):
-        raise ValueError("insufficient_evidence")
+        raise ValueError("insufficient_evidence")  # noqa: TRY004 - stable public error
     parents = list(range(len(rows)))
 
     def root(i):
@@ -355,7 +361,12 @@ def _match_length(rows, spec, floor):
     lengthened = _lengthen(spec.inputs, floor, max(found))
     return [
         *rows,
-        {"group": "length-matched", "family": "ordinary", "input": lengthened, "critical": False},
+        {
+            "group": "length-matched",
+            "family": "ordinary",
+            "input": lengthened,
+            "critical": False,
+        },
     ]
 
 
@@ -381,6 +392,7 @@ async def generate_native(
     audit_max_input_bytes=65536,
     minimum_total=None,
     required_family_count=1,
+    generation_plan=None,
 ) -> list[dict]:
     """Await metered calls; at most 2x target inputs and three versioned audit rounds.
 
@@ -394,8 +406,21 @@ async def generate_native(
     input_schema_rejections = 0
     families = generation_families(version)
     namespace = version.replace("-", ":")
-    adaptive = version == ADAPTIVE_GENERATION_VERSION
-    incremental = version in {INCREMENTAL_GENERATION_VERSION, ADAPTIVE_GENERATION_VERSION}
+    budgeted = version == BUDGETED_GENERATION_VERSION
+    if budgeted and total == 0:
+        return []
+    if budgeted:
+        from .generation_planning import validate
+
+        validate(generation_plan, spec)
+        # Long-input qualification uses genuine assigned evidence, never padding.
+        length_floor = None
+    adaptive = version == ADAPTIVE_GENERATION_VERSION or (budgeted and minimum_total is not None)
+    incremental = version in {
+        INCREMENTAL_GENERATION_VERSION,
+        ADAPTIVE_GENERATION_VERSION,
+        BUDGETED_GENERATION_VERSION,
+    }
     if adaptive:
         minimum_total = total if minimum_total is None else minimum_total
         if (
@@ -433,6 +458,8 @@ async def generate_native(
         if len(spec.calls) > 1 or any(isinstance(v, (list, dict)) for v in spec.inputs.values())
         else 10
     )
+    if budgeted:
+        batch_size = generation_plan["batch_size"]
     stalled_rounds = 0
 
     def coverage_ok(values):
@@ -488,14 +515,16 @@ async def generate_native(
             counts = Counter(r["family"] for r in rows)
             missing = sum(max(0, required_family_count - counts[f]) for f in families)
             generation_target = min(
-                max(generation_target, len(rows) + missing), len(rows) + total * 2 - attempts
+                max(generation_target, len(rows) + missing),
+                len(rows) + total * 2 - attempts,
             )
         stagnant_batches = 0
         while len(rows) < generation_target and attempts < total * 2:
             jobs = []
             for _ in range(min(concurrency, 4)):
                 remaining = min(
-                    generation_target - len(rows) - sum(j[1] for j in jobs), total * 2 - attempts
+                    generation_target - len(rows) - sum(j[1] for j in jobs),
+                    total * 2 - attempts,
                 )
                 if remaining <= 0:
                     break
@@ -504,81 +533,92 @@ async def generate_native(
                 attempts += count
                 batch += 1
 
-            async def generate(number, count):
+            async def generate(number, count, current_rows=rows):
                 nonlocal excluded_family_examples, input_schema_rejections
-                value = await transport.call(
-                    model,
-                    {
-                        "messages": [
-                            {
-                                "role": "system",
-                                "content": (
-                                    "SELDON_GENERATE_GROUPS: Generate independent varied "
-                                    "synthetic inputs. "
-                                    "Preserve exactly the supplied input keys and their "
-                                    "types. Return "
-                                    "{examples:[{group:string,family:string,input:object}]}"
-                                    ", no answers. "
-                                    "Families: "
-                                    + ", ".join(families)
-                                    + ". Make every latent situation "
-                                    "independent. Empty "
-                                    "includes varied documents with no relevant facts; do "
-                                    "not repeat empty "
-                                    "strings. Use new details and contexts for this batch, "
-                                    "not renamed "
-                                    "copies. Include varied short and moderately detailed inputs."
-                                    + (
-                                        " " + NO_INJECTION
-                                        if version != LEGACY_GENERATION_VERSION
-                                        else ""
-                                    )
-                                    + (
-                                        " Assign a different group to every independent situation; "
-                                        "a sentiment label or family is not a situation "
-                                        "identifier. Prioritize underrepresented families "
-                                        "in required_family_counts."
-                                        if adaptive
-                                        else ""
-                                    )
-                                    + (
-                                        f" Include at least one input whose longest text is "
-                                        f"at least {length_floor} characters."
-                                        if length_floor
-                                        else ""
-                                    )
-                                ),
-                            },
-                            {
-                                "role": "user",
-                                "content": canonical(
-                                    {
-                                        "spec": generation_task(spec),
-                                        "batch": number,
-                                        "count": count,
-                                        "seed": f"{seed}:{number}",
-                                        "family_counts_so_far": dict(
-                                            Counter(r["family"] for r in rows)
-                                        ),
-                                        **(
-                                            {
-                                                "required_family_counts": {
-                                                    family: required_family_count
-                                                    for family in families
-                                                }
+                payload = {
+                    "messages": [
+                        {
+                            "role": "system",
+                            "content": (
+                                "SELDON_GENERATE_GROUPS: Generate independent varied "
+                                "synthetic inputs. "
+                                "Preserve exactly the supplied input keys and their "
+                                "types. Return "
+                                "{examples:[{group:string,family:string,input:object}]}"
+                                ", no answers. "
+                                "Families: "
+                                + ", ".join(families)
+                                + ". Make every latent situation "
+                                "independent. Empty "
+                                "includes varied documents with no relevant facts; do "
+                                "not repeat empty "
+                                "strings. Use new details and contexts for this batch, "
+                                "not renamed "
+                                "copies. Include varied short and moderately detailed inputs."
+                                + (
+                                    " " + NO_INJECTION
+                                    if version != LEGACY_GENERATION_VERSION
+                                    else ""
+                                )
+                                + (
+                                    " Assign a different group to every independent situation; "
+                                    "a sentiment label or family is not a situation "
+                                    "identifier. Prioritize underrepresented families "
+                                    "in required_family_counts."
+                                    if adaptive
+                                    else ""
+                                )
+                                + (
+                                    f" Include at least one input whose longest text is "
+                                    f"at least {length_floor} characters."
+                                    if length_floor
+                                    else ""
+                                )
+                            ),
+                        },
+                        {
+                            "role": "user",
+                            "content": canonical(
+                                {
+                                    "spec": generation_task(spec),
+                                    "batch": number,
+                                    "count": count,
+                                    "seed": f"{seed}:{number}",
+                                    "family_counts_so_far": dict(
+                                        Counter(r["family"] for r in current_rows)
+                                    ),
+                                    **(
+                                        {
+                                            "required_family_counts": {
+                                                family: required_family_count for family in families
                                             }
-                                            if adaptive
-                                            else {}
-                                        ),
-                                        "recent_inputs_to_avoid": [r["input"] for r in rows[-8:]],
-                                    }
-                                ),
-                            },
-                        ],
-                        "max_tokens": 4096,
-                        "response_format": {"type": "json_object"},
-                    },
-                    operation=f"{namespace}:generate:{number}",
+                                        }
+                                        if adaptive
+                                        else {}
+                                    ),
+                                    "recent_inputs_to_avoid": [
+                                        r["input"] for r in current_rows[-8:]
+                                    ],
+                                }
+                            ),
+                        },
+                    ],
+                    "max_tokens": 4096,
+                    "response_format": {"type": "json_object"},
+                }
+                if budgeted:
+                    from .generation_planning import request as generation_request
+
+                    payload = generation_request(
+                        generation_plan,
+                        count=count,
+                        batch=number,
+                        seed=seed,
+                        family_counts=dict(Counter(r["family"] for r in current_rows)),
+                        recent_inputs=[r["input"] for r in current_rows[-8:]],
+                    )
+                value = await transport.call(
+                    model, payload, operation=f"{namespace}:generate:{number}"
                 )
                 examples = value.get("examples")
                 if not isinstance(examples, list) or len(examples) < count:
@@ -600,7 +640,10 @@ async def generate_native(
                         if adaptive
                         else f"{number}:{item['group']}"
                     )
-                    item["critical"] = item["family"] in {"conflicting", "instruction_data"}
+                    item["critical"] = item["family"] in {
+                        "conflicting",
+                        "instruction_data",
+                    }
                 accepted = [item for item in examples if item["family"] in families]
                 excluded_family_examples += len(examples) - len(accepted)
                 valid = [item for item in accepted if follows_input_contract(spec, item["input"])]
@@ -611,7 +654,8 @@ async def generate_native(
                 *(generate(n, c) for n, c in jobs), return_exceptions=True
             )
             completed = []
-            for value in batches:
+            fatal = None
+            for (_, requested_count), value in zip(jobs, batches, strict=True):
                 transient = isinstance(value, MalformedBatch)
                 refusal = False
                 if isinstance(value, Exception) and not transient:
@@ -626,8 +670,17 @@ async def generate_native(
                     # inputs from filling the bounded dataset.
                     generation_failures += 1
                     generation_refusals += int(refusal)
+                    if (
+                        budgeted
+                        and getattr(value, "code", str(value)) == "provider_output_truncated"
+                    ):
+                        if requested_count == 1:
+                            fatal = fatal or ValueError("generation_input_too_large")
+                        batch_size = min(batch_size, max(1, requested_count // 2))
                 elif isinstance(value, BaseException):
-                    raise value
+                    if not budgeted:
+                        raise value
+                    fatal = fatal or value
                 else:
                     completed.extend(value)
             previous_count = len(rows)
@@ -651,6 +704,10 @@ async def generate_native(
                     "audit_round": audit_round,
                 }
             )
+            if fatal is not None:
+                # Durable transport already retains received siblings. Expose their
+                # progress before stopping; never replay an ambiguous sent request.
+                raise fatal
             # Oversampling is only a buffer for the audit. Once enough independent
             # inputs exist, do not burn the remaining budget filling it with duplicates.
             # The audit below can still reject or trigger bounded replenishment.
@@ -677,8 +734,8 @@ async def generate_native(
         if adaptive:
             from .generation_audit import audit
 
-            async def audit_progress(summary):
-                audit_summaries[str(audit_round)] = dict(summary)
+            async def audit_progress(summary, current_round=audit_round):
+                audit_summaries[str(current_round)] = dict(summary)
                 await report({"dataset_audit": dict(audit_summaries)})
 
             kept, _ = await audit(
@@ -826,7 +883,11 @@ async def _incremental_audit(
         summary.update(outcome="failed", error_type=type(exc).__name__)
         logging.getLogger(__name__).error(
             "dataset_audit_failed",
-            exc_info=(RuntimeError, RuntimeError("dataset_audit_failed"), exc.__traceback__),
+            exc_info=(
+                RuntimeError,
+                RuntimeError("dataset_audit_failed"),
+                exc.__traceback__,
+            ),
             extra={
                 "operation": "dataset_audit_failed",
                 "entity_id": str(run_id),

@@ -36,7 +36,11 @@ class JudgmentError(ValueError):
     """A decoded judgment is invalid or unresolved, never an admission failure."""
 
     def __init__(self, code: str):
-        if code not in {"invalid_judgment", "evaluation_unresolved", "no_applicable_criteria"}:
+        if code not in {
+            "invalid_judgment",
+            "evaluation_unresolved",
+            "no_applicable_criteria",
+        }:
             raise ValueError("invalid_judgment_error_code")
         self.code = code
         super().__init__(code)
@@ -48,6 +52,7 @@ class JudgeResponse:
     cost_usd: float | None
     elapsed_ms: float
     replayed: bool = False
+    error: str | None = None
 
 
 class AsyncJudge(Protocol):
@@ -84,6 +89,7 @@ class LocalJudge:
             float(receipt.cost_usd) if receipt.cost_usd is not None else None,
             receipt.response.elapsed_ms,
             receipt.replayed,
+            receipt.response.error,
         )
 
 
@@ -193,6 +199,8 @@ class Scorer:
         if not receipt.replayed:
             self.costs.append(receipt.cost_usd)
             self.latencies.append(receipt.elapsed_ms / 1000)
+        if receipt.error:
+            raise ValueError(receipt.error)
         return receipt.output
 
     async def _assess(self, *args, **kwargs):
@@ -411,17 +419,19 @@ class ExecutionFailure(ValueError):
 def failure_details(exc):
     from seldon_runtime.provider_error import ProviderError
 
+    from .generation_planning import ReceivedProviderError
+
     code = (exc.upstream_code or exc.code) if isinstance(exc, ProviderError) else str(exc)
     if code in {"content_filter", "provider_refusal", "content_policy_violation"}:
         details = {"outcome": "refused", "code": "provider_refusal"}
-        if isinstance(exc, ProviderError):
+        if isinstance(exc, (ProviderError, ReceivedProviderError)):
             details.update(
                 origin="provider",
-                upstream_status=exc.upstream_status,
+                upstream_status=getattr(exc, "upstream_status", None),
                 dispatch_certainty="dispatched",
                 execution_terminal=True,
                 retryable=False,
-                accounting_state="unknown",
+                accounting_state=getattr(exc, "accounting_state", "unknown"),
             )
             model = getattr(exc, "provider_model", None)
             pin = getattr(exc, "provider_pin", None)
@@ -451,6 +461,9 @@ def failure_details(exc):
             "provider_capacity",
             "attempt_unknown",
             "invalid_provider_output",
+            "provider_output_truncated",
+            "generation_input_too_large",
+            "generation_plan_invalid",
             "usage_unknown",
             "token_limit",
             "upstream_unavailable",
@@ -480,19 +493,37 @@ def failure_details(exc):
         }
         else "execution_failed",
     }
+    if isinstance(exc, ReceivedProviderError):
+        details.update(
+            origin="provider",
+            dispatch_certainty=exc.dispatch_certainty,
+            execution_terminal=exc.execution_terminal,
+            retryable=False,
+            accounting_state=exc.accounting_state,
+        )
     if isinstance(exc, ProviderError):
+        evidence = exc.transport_evidence or {}
+        sent = (
+            exc.upstream_status is not None
+            or exc.provider_dispatched is True
+            or evidence.get("transmission") == "sent"
+        )
+        unsent = not sent and (
+            exc.provider_dispatched is False or evidence.get("no_send_proof") is True
+        )
         details.update(
             origin="provider",
             upstream_status=exc.upstream_status,
-            dispatch_certainty="dispatched"
-            if exc.provider_dispatched or exc.upstream_status is not None
-            else "unknown",
+            dispatch_certainty="dispatched" if sent else "not_dispatched" if unsent else "unknown",
             execution_terminal=exc.upstream_status is not None,
             retryable=exc.category in {"throttled", "unavailable"},
-            accounting_state="unknown"
-            if exc.provider_dispatched or exc.upstream_status is not None
-            else "not_dispatched",
+            accounting_state="not_dispatched" if unsent else "unknown",
         )
+        attempts = evidence.get("attempts") or []
+        if attempts:
+            cause = attempts[-1].get("code")
+            if isinstance(cause, str) and cause != "http_status" and _CAUSE.fullmatch(cause):
+                details["cause_code"] = cause
         model = getattr(exc, "provider_model", None)
         pin = getattr(exc, "provider_pin", None)
         if model or pin:

@@ -76,7 +76,9 @@ class FrozenSemantics(_Contract):
     )
     task_metrics_enabled: Literal[True] = True
     conditional_workflows_enabled: Literal[True] = True
-    generation_version: Literal["dataset-v3", "dataset-v4", "dataset-v5"] = "dataset-v3"
+    generation_version: Literal["dataset-v3", "dataset-v4", "dataset-v5", "dataset-v6"] = (
+        "dataset-v6"
+    )
     construction_version: Literal["candidate-construction-v2"] = "candidate-construction-v2"
 
     @model_validator(mode="after")

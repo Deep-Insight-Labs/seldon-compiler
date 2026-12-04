@@ -8,6 +8,7 @@ from decimal import Decimal
 import pytest
 from aiohttp import web
 from provider_cases import model, payload, policy, response, server
+
 from seldon_compiler.local_models import ModelPrices, SecretReference
 from seldon_compiler.local_provider import LocalProvider, ProviderCallError
 from seldon_compiler.local_state import LocalRunStore, LocalStateError, RunLimits
@@ -16,7 +17,13 @@ from seldon_compiler.local_transport import LocalTransport
 
 def limits(**changes):
     return RunLimits(
-        **dict(max_calls=4, max_output_tokens=256, max_seconds=60, max_concurrency=2) | changes
+        **{
+            "max_calls": 4,
+            "max_output_tokens": 256,
+            "max_seconds": 60,
+            "max_concurrency": 2,
+        }
+        | changes
     )
 
 
@@ -76,6 +83,66 @@ def test_real_dispatch_commits_before_io_then_replays_without_spend(tmp_path):
             replay = await invoke(LocalTransport(config, db))
             assert replay.replayed and replay.response == first.response
             assert (await db.usage()).calls == 1
+        assert len(calls) == 1
+
+    asyncio.run(scenario())
+
+
+@pytest.mark.parametrize("failure", ["invalid_json", "schema", "refusal", "length"])
+@pytest.mark.parametrize("known_usage", [True, False])
+def test_failed_answer_settles_usage_and_replays_without_resending(tmp_path, failure, known_usage):
+    calls = []
+
+    async def scenario():
+        raw = response()
+        choice = raw["choices"][0]
+        if failure == "invalid_json":
+            choice["message"]["content"] = "not JSON"
+        elif failure == "schema":
+            choice["message"]["content"] = '{"wrong":true}'
+        elif failure == "refusal":
+            choice["message"]["refusal"] = "declined"
+        else:
+            choice["finish_reason"] = "length"
+        if not known_usage:
+            raw.pop("usage")
+
+        async def handler(request):
+            calls.append(await request.json())
+            return web.json_response(raw)
+
+        requested = {
+            "response_format": {
+                "type": "json_schema",
+                "json_schema": {
+                    "name": "answer",
+                    "schema": {
+                        "type": "object",
+                        "properties": {"label": {"type": "string"}},
+                        "required": ["label"],
+                        "additionalProperties": False,
+                    },
+                },
+            }
+        }
+        async with server(handler) as endpoint:
+            config = provider(endpoint)
+            async with state(tmp_path) as db:
+                first = await invoke(LocalTransport(config, db), **requested)
+                expected = {
+                    "refusal": "provider_refusal",
+                    "length": "provider_output_truncated",
+                }.get(failure, "invalid_provider_output")
+                assert first.response.error == expected and first.response.output is None
+                assert first.cost_usd == (Decimal("0.000017") if known_usage else None)
+                usage = await db.usage()
+                assert usage.accounted_cost_usd == (
+                    Decimal("0.000017") if known_usage else Decimal("0.00832")
+                )
+            async with state(tmp_path) as db:
+                replay = await invoke(LocalTransport(config, db), **requested)
+                assert replay.replayed and replay.response == first.response
+                assert (await db.usage()).calls == 1
         assert len(calls) == 1
 
     asyncio.run(scenario())
@@ -234,7 +301,8 @@ def test_reflected_credentials_never_reach_persisted_receipt(tmp_path, monkeypat
     async def scenario():
         async with server(handler) as endpoint, state(tmp_path) as db:
             transport = LocalTransport(
-                provider(endpoint, credential=SecretReference(env="LOCAL_REFLECTION_KEY")), db
+                provider(endpoint, credential=SecretReference(env="LOCAL_REFLECTION_KEY")),
+                db,
             )
             with pytest.raises(ProviderCallError, match="provider_response_rejected"):
                 await invoke(transport)
@@ -416,7 +484,11 @@ def test_transport_respects_pool_cutoff_and_confirmation_can_dispatch(tmp_path):
                 await transport.invoke("custom", payload(), role="candidate", operation_id="search")
             assert calls == []
             receipt = await transport.invoke(
-                "custom", payload(), role="candidate", operation_id="confirm", pool="confirmation"
+                "custom",
+                payload(),
+                role="candidate",
+                operation_id="confirm",
+                pool="confirmation",
             )
             assert receipt.response.output == {"label": "positive"}
             assert receipt.cost_usd is None

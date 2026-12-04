@@ -57,6 +57,14 @@ attempt without a receipt is not retried automatically. Resume cannot reset limi
 or clear unknown usage. A valid no-alternative report is useful evidence; it does
 not become an exported optimized plan.
 
+A received chat answer that is malformed, refuses the request, fails its schema,
+or reports output truncation is stored as a failed-output receipt. Valid token
+usage settles its actual cost even when the answer is unusable; absent usage
+retains the conservative bound. Resume replays that same failure without another
+send. A timeout without a response remains financially uncertain and is never
+automatically resent. Provider HTTP statuses and sanitized transport causes are
+diagnostics, not permission to reset an operation identity or spending limit.
+
 Export requires an explicitly chosen eligible measured candidate. The resulting
 single `manifest.json` is validated with the independently installed runtime
 reader before exclusively claiming the fresh output directory. Its manifest is
