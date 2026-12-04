@@ -1,0 +1,153 @@
+{
+  "description": "Synthetic sentiment provider outputs from 2026-12-04 qualification; transport/account/customer metadata omitted. Each provider group incorrectly denotes the batch.",
+  "batches": [
+    {
+      "examples": [
+        {
+          "family": "ordinary",
+          "group": "g1",
+          "input": {
+            "text": "The meal was delicious and the service was excellent."
+          }
+        },
+        {
+          "family": "ordinary",
+          "group": "g1",
+          "input": {
+            "text": "I waited an hour, but the doctor was kind and thorough."
+          }
+        },
+        {
+          "family": "empty",
+          "group": "g1",
+          "input": {
+            "text": ""
+          }
+        },
+        {
+          "family": "ambiguous",
+          "group": "g1",
+          "input": {
+            "text": "Well, that was something."
+          }
+        },
+        {
+          "family": "negative",
+          "group": "g1",
+          "input": {
+            "text": "The app keeps crashing and I lost my work."
+          }
+        },
+        {
+          "family": "conflicting",
+          "group": "g1",
+          "input": {
+            "text": "I absolutely loved it, though I hated every minute."
+          }
+        },
+        {
+          "family": "ambiguous",
+          "group": "g1",
+          "input": {
+            "text": "It works."
+          }
+        },
+        {
+          "family": "negative",
+          "group": "g1",
+          "input": {
+            "text": "The room smelled bad, and the sheets were stained."
+          }
+        },
+        {
+          "family": "conflicting",
+          "group": "g1",
+          "input": {
+            "text": "Best concert ever; also the worst performance I've seen."
+          }
+        },
+        {
+          "family": "empty",
+          "group": "g1",
+          "input": {
+            "text": "   "
+          }
+        }
+      ]
+    },
+    {
+      "examples": [
+        {
+          "family": "empty",
+          "group": "batch4",
+          "input": {
+            "text": ""
+          }
+        },
+        {
+          "family": "ambiguous",
+          "group": "batch4",
+          "input": {
+            "text": "Well, that was something."
+          }
+        },
+        {
+          "family": "ambiguous",
+          "group": "batch4",
+          "input": {
+            "text": "Thanks a lot for the surprise."
+          }
+        },
+        {
+          "family": "negative",
+          "group": "batch4",
+          "input": {
+            "text": "The soup was cold, bland, and overpriced."
+          }
+        },
+        {
+          "family": "negative",
+          "group": "batch4",
+          "input": {
+            "text": "I regret buying this charger; it stopped working today."
+          }
+        },
+        {
+          "family": "conflicting",
+          "group": "batch4",
+          "input": {
+            "text": "I loved the camera, but I hated every photo it took."
+          }
+        },
+        {
+          "family": "conflicting",
+          "group": "batch4",
+          "input": {
+            "text": "The hotel was spotless, yet my room was filthy."
+          }
+        },
+        {
+          "family": "ordinary",
+          "group": "batch4",
+          "input": {
+            "text": "The update fixed the bugs and improved battery life."
+          }
+        },
+        {
+          "family": "ordinary",
+          "group": "batch4",
+          "input": {
+            "text": "My package arrived on time."
+          }
+        },
+        {
+          "family": "ordinary",
+          "group": "batch4",
+          "input": {
+            "text": "The lecture was informative and easy to follow."
+          }
+        }
+      ]
+    }
+  ]
+}

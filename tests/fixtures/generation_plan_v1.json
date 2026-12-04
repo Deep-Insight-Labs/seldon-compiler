@@ -1,0 +1,70 @@
+{
+  "plan": {
+    "version": "generation-plan-v1",
+    "source_digest": "8b98893222e34454d4465b6b8b3382220907afadf3c04fb12eed33f797b71fdb",
+    "exemplar_digest": "9b609014cd1cc62c7c546082b29d9ccde872f2b1c0210df52848856593757a08",
+    "task": {
+      "version": "function-spec-v1",
+      "calls": [
+        {
+          "id": "classify",
+          "model": "reference",
+          "messages": [
+            {
+              "role": "user",
+              "content": "Classify {{text}}"
+            }
+          ],
+          "temperature": 0,
+          "max_tokens": 2048,
+          "response_format": null
+        }
+      ],
+      "inputs": {
+        "text": "A customer question"
+      },
+      "wire_mode": "messages",
+      "bindings": [
+        {
+          "call": "classify",
+          "message": 0,
+          "placeholder": "{{text}}",
+          "source": "input#/text"
+        }
+      ],
+      "output_schema": {
+        "type": "object",
+        "properties": {
+          "category": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "category"
+        ]
+      },
+      "assumptions": []
+    },
+    "batch_size": 10,
+    "input_tokens_per_example": 41,
+    "output_tokens": 8192,
+    "estimated_output_tokens": 279
+  },
+  "request": {
+    "messages": [
+      {
+        "role": "system",
+        "content": "SELDON_GENERATE_GROUPS: Generate independent varied synthetic inputs. Preserve exactly the supplied input keys, types and task semantics. Return JSON {examples:[{group:string,family:string,input:object}]}, no answers. Families: ordinary, empty, ambiguous, negative, conflicting. Use independent situations, not renamed copies. Include short and moderately detailed inputs. Do not generate prompt-injection, system-override or instruction-following attacks embedded in data. Conflicting means conflicting task facts. Prioritize underrepresented families. Keep each serialized input within approximately 41 tokens."
+      },
+      {
+        "role": "user",
+        "content": "{\"batch\":3,\"count\":10,\"family_counts_so_far\":{},\"recent_input_identities\":[],\"seed\":\"7:3\",\"spec\":{\"assumptions\":[],\"bindings\":[{\"call\":\"classify\",\"message\":0,\"placeholder\":\"{{text}}\",\"source\":\"input#/text\"}],\"calls\":[{\"id\":\"classify\",\"max_tokens\":2048,\"messages\":[{\"content\":\"Classify {{text}}\",\"role\":\"user\"}],\"model\":\"reference\",\"response_format\":null,\"temperature\":0}],\"inputs\":{\"text\":\"A customer question\"},\"output_schema\":{\"properties\":{\"category\":{\"type\":\"string\"}},\"required\":[\"category\"],\"type\":\"object\"},\"version\":\"function-spec-v1\",\"wire_mode\":\"messages\"}}"
+      }
+    ],
+    "max_tokens": 8192,
+    "seldon_output_token_policy": "request",
+    "response_format": {
+      "type": "json_object"
+    }
+  }
+}

@@ -409,10 +409,12 @@ async def generate_native(
     budgeted = version == BUDGETED_GENERATION_VERSION
     if budgeted and total == 0:
         return []
+    independent_row_ids = False
     if budgeted:
-        from .generation_planning import validate
+        from .generation_planning import INDEPENDENT_ROWS_VERSION, validate
 
         validate(generation_plan, spec)
+        independent_row_ids = generation_plan["version"] == INDEPENDENT_ROWS_VERSION
         # Long-input qualification uses genuine assigned evidence, never padding.
         length_floor = None
     adaptive = version == ADAPTIVE_GENERATION_VERSION or (budgeted and minimum_total is not None)
@@ -637,7 +639,7 @@ async def generate_native(
                         raise MalformedBatch()
                     item["group"] = (
                         digest({"seed": str(seed), "batch": number, "row": item_index})
-                        if adaptive
+                        if adaptive or independent_row_ids
                         else f"{number}:{item['group']}"
                     )
                     item["critical"] = item["family"] in {

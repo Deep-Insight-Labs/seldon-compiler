@@ -6,7 +6,10 @@ from seldon_runtime.output_budget import assumed_token_count
 
 from .contracts import canonical, digest
 
-VERSION = "generation-plan-v1"
+LEGACY_VERSION = "generation-plan-v1"
+INDEPENDENT_ROWS_VERSION = "generation-plan-v2"
+VERSION = INDEPENDENT_ROWS_VERSION
+SUPPORTED_VERSIONS = frozenset({LEGACY_VERSION, VERSION})
 GENERATION_VERSION = "dataset-v6"
 FAMILIES = ("ordinary", "empty", "ambiguous", "negative", "conflicting")
 
@@ -15,7 +18,11 @@ def _output_estimate(exemplar, count):
     return assumed_token_count(
         {
             "examples": [
-                {"group": f"independent-{i}", "family": "conflicting", "input": exemplar}
+                {
+                    "group": f"independent-{i}",
+                    "family": "conflicting",
+                    "input": exemplar,
+                }
                 for i in range(count)
             ]
         }
@@ -31,7 +38,7 @@ def task_view(spec):
 
 def request(plan, *, count, batch, seed, family_counts=None, recent_inputs=()):
     """Quote and execution use exactly this envelope and frozen output allowance."""
-    if plan.get("version") != VERSION or not 1 <= count <= plan["batch_size"]:
+    if plan.get("version") not in SUPPORTED_VERSIONS or not 1 <= count <= plan["batch_size"]:
         raise ValueError("generation_plan_invalid")
     # Full earlier documents grow requests without improving exact deduplication,
     # which is enforced locally. Bounded hashes provide stable replay context.
@@ -50,6 +57,13 @@ def request(plan, *, count, batch, seed, family_counts=None, recent_inputs=()):
                     "Conflicting means conflicting task facts. Prioritize underrepresented "
                     "families. Keep each serialized input within approximately "
                     f"{plan['input_tokens_per_example']} tokens."
+                    + (
+                        " Assign a distinct group identifier to each independent row, never "
+                        "the batch, family or sentiment label. The compiler assigns row IDs "
+                        "and independently audits semantic duplicates before partitioning."
+                        if plan["version"] == VERSION
+                        else ""
+                    )
                 ),
             },
             {
@@ -73,12 +87,14 @@ def request(plan, *, count, batch, seed, family_counts=None, recent_inputs=()):
     }
 
 
-def build(spec, training, resolve_payload):
+def build(spec, training, resolve_payload, *, version=VERSION):
     """Use only training exemplars; reserve 25% of output for variation/framing.
 
     ``resolve_payload`` is synchronous and must use the selected model's real
     context/output limits. No model call or mutation occurs here.
     """
+    if version not in SUPPORTED_VERSIONS:
+        raise ValueError("generation_plan_invalid")
     inputs = [e.input for e in training.evaluation.examples] if training.evaluation else []
     inputs = inputs or [spec.inputs]
     ordered = sorted(inputs, key=lambda value: (assumed_token_count(value), digest(value)))
@@ -91,7 +107,7 @@ def build(spec, training, resolve_payload):
         else 10
     )
     plan = {
-        "version": VERSION,
+        "version": version,
         "source_digest": digest(task_view(spec)),
         "exemplar_digest": digest(exemplar),
         "task": task,
@@ -139,7 +155,7 @@ def validate(plan, spec):
     if (
         not isinstance(plan, dict)
         or set(plan) != expected_keys
-        or plan.get("version") != VERSION
+        or plan.get("version") not in SUPPORTED_VERSIONS
         or plan.get("source_digest") != digest(task_view(spec))
         or type(plan.get("batch_size")) is not int
         or not 1 <= plan["batch_size"] <= 10

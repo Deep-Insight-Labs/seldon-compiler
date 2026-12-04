@@ -55,7 +55,11 @@ def test_training_median_fits_without_changing_genuine_long_evidence(function_sp
 
 def test_oversized_single_example_is_rejected_without_provider_io(function_spec):
     with pytest.raises(ValueError, match="generation_input_too_large"):
-        build(function_spec, training(function_spec, ["many distinct words " * 3000]), resolver)
+        build(
+            function_spec,
+            training(function_spec, ["many distinct words " * 3000]),
+            resolver,
+        )
 
 
 @pytest.mark.parametrize(
@@ -161,7 +165,9 @@ def test_http_recovery_never_replays_unknown_dispatch():
     assert _generation_failure(ReceivedProviderError("provider_refusal")) == "refusal"
 
 
-def test_single_row_truncation_stops_instead_of_spending_remaining_budget(function_spec):
+def test_single_row_truncation_stops_instead_of_spending_remaining_budget(
+    function_spec,
+):
     def fail(body):
         raise ReceivedProviderError("provider_output_truncated")
 
@@ -173,3 +179,110 @@ def test_single_row_truncation_stops_instead_of_spending_remaining_budget(functi
     ]
     assert counts == [10] * 4 + [5] * 4 + [2] * 4 + [1] * 4
     assert reports[-1]["generated_attempts"] < 200
+
+
+def test_v1_frozen_plan_and_request_keep_exact_golden_bytes(function_spec):
+    from pathlib import Path
+
+    from seldon_compiler.contracts import canonical
+    from seldon_compiler.generation_planning import LEGACY_VERSION
+
+    golden = json.loads((Path(__file__).parent / "fixtures/generation_plan_v1.json").read_text())
+    plan = build(function_spec, function_spec, resolver, version=LEGACY_VERSION)
+    validate(plan, function_spec)
+    assert canonical(plan) == canonical(golden["plan"])
+    assert canonical(request(plan, count=plan["batch_size"], batch=3, seed=7)) == canonical(
+        golden["request"]
+    )
+
+
+@pytest.mark.parametrize("version", ["future", "generation-plan-v3"])
+def test_unknown_plan_versions_refuse_before_provider_io(function_spec, version):
+    with pytest.raises(ValueError, match="generation_plan_invalid"):
+        build(
+            function_spec,
+            function_spec,
+            lambda _: pytest.fail("resolved unknown plan"),
+            version=version,
+        )
+    plan = build(function_spec, function_spec, resolver)
+    plan["version"] = version
+    with pytest.raises(ValueError, match="generation_plan_invalid"):
+        validate(plan, function_spec)
+    with pytest.raises(ValueError, match="generation_plan_invalid"):
+        request(plan, count=1, batch=0, seed=7)
+
+
+@pytest.mark.parametrize("version", ["generation-plan-v1", "generation-plan-v2"])
+def test_retained_batch_group_labels_do_not_establish_scenario_identity(function_spec, version):
+    from pathlib import Path
+
+    from seldon_compiler.generation import input_identity, split_native
+
+    evidence = json.loads(
+        (Path(__file__).parent / "fixtures/generation_batch_group_evidence.json").read_text()
+    )["batches"]
+    assert all(len({row["group"] for row in batch["examples"]}) == 1 for batch in evidence)
+    excluded_text = "My package arrived on time."
+    paraphrase = "The food tasted wonderful and the service was superb."
+    # Add one known semantic duplicate to the captured outputs. The actual audit
+    # contract (two agreeing decisions) must remove it before any partition.
+    evidence[1]["examples"][-1]["input"]["text"] = paraphrase
+    calls, reports = [], []
+
+    class RetainedProvider:
+        async def call(self, model, payload, *, operation):
+            calls.append(operation)
+            if ":generate:" in operation:
+                body = json.loads(payload["messages"][1]["content"])
+                return deepcopy(evidence[body["batch"]])
+            rows = json.loads(payload["messages"][1]["content"])
+            assert excluded_text not in json.dumps(rows)
+            first = next(
+                r["index"]
+                for r in rows
+                if r["input"]["text"] == evidence[0]["examples"][0]["input"]["text"]
+            )
+            duplicate = next(r["index"] for r in rows if r["input"]["text"] == paraphrase)
+            return {"duplicate_groups": [[first, duplicate]]}
+
+    async def run():
+        async def report(value):
+            reports.append(value)
+
+        return await generate_native(
+            function_spec,
+            10,
+            RetainedProvider(),
+            report,
+            run_id="retained-evidence",
+            resolve_model=lambda: "generator",
+            classify_failure=lambda _: "fatal",
+            request_bytes=lambda p: len(json.dumps(p)),
+            version="dataset-v6",
+            sampling_seed=7,
+            generation_plan=build(function_spec, function_spec, resolver, version=version),
+            excluded=[
+                {
+                    "input": {"text": excluded_text},
+                    "group": "heldout",
+                    "family": "ordinary",
+                }
+            ],
+            private_exclusions=True,
+        )
+
+    if version == "generation-plan-v1":
+        with pytest.raises(ValueError, match="insufficient_evidence"):
+            asyncio.run(run())
+        assert len(calls) == 2 and not any(":audit:" in call for call in calls)
+        return
+    rows = asyncio.run(run())
+    assert len(rows) == len({row["group"] for row in rows}) == 10
+    assert len({input_identity(row["input"]) for row in rows}) == 10
+    assert all(row["input"]["text"] not in {paraphrase, excluded_text} for row in rows)
+    assert len([call for call in calls if ":audit:" in call]) == 2
+    assert reports[-1]["dataset_audit"]["0"]["removed_rows"] == 1
+    partitions = split_native(rows, (5, 5, 0, 0, 0), 7, version="dataset-v6")
+    assert not ({row["group"] for row in partitions[0]} & {row["group"] for row in partitions[1]})
+    assert asyncio.run(run()) == rows

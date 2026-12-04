@@ -20,7 +20,7 @@ locks. Start from a tagged checkout:
 ```sh
 git clone https://github.com/Deep-Insight-Labs/seldon-compiler.git
 cd seldon-compiler
-git checkout compiler-v0.1.0.dev4
+git checkout compiler-v0.1.0.dev5
 python3.12 -m venv .venv
 . .venv/bin/activate
 python -m pip install '.[search]'
@@ -108,7 +108,14 @@ single-process local budget, not organization-wide distributed spend enforcement
 
 New standalone requests use `dataset-v6` synthetic generation. The compiler chooses
 a representative training input, plans batches against the configured generator's
-output allowance with 25% headroom, and freezes the request shape. It rejects a
+output allowance with 25% headroom, and freezes the request shape. New preparations
+freeze `generation-plan-v2`: generated rows receive compiler-owned stable identities,
+so a provider's batch-level group label cannot discard unrelated inputs. Exact
+input/holdout exclusion and independent semantic duplicate auditing still precede
+partitioning. The complete plan is checkpointed before generation and reused on
+resume. Historical serialized semantics without `generation_plan_version` retain
+v1 identity and bytes; explicit semantics may select `generation-plan-v1` or
+`generation-plan-v2`. It rejects a
 representative that cannot fit one output before calling the provider. Full source
 and labeled inputs remain unchanged; long-input coverage comes from genuine
 measurements, not generated padding. A smaller synthetic exemplar is not evidence

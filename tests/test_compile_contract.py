@@ -143,3 +143,26 @@ def test_native_models_cannot_fill_chat_roles(function_spec, role):
         raw["roles"][role] = "native"
     with pytest.raises(ValueError, match="role_requires_chat_model"):
         validate_configuration(CompileRequest.model_validate(raw), configured)
+
+
+def test_generation_plan_version_preserves_historical_request_identity(function_spec):
+    from seldon_compiler.contracts import canonical, digest
+
+    fresh = request(function_spec)
+    assert fresh.semantics.generation_plan_version == "generation-plan-v2"
+    assert (
+        fresh.model_dump(mode="json")["semantics"]["generation_plan_version"]
+        == "generation-plan-v2"
+    )
+    historical = fresh.model_dump(mode="json")
+    historical["semantics"].pop("generation_plan_version")
+    restored = CompileRequest.model_validate(historical)
+    assert restored.semantics.generation_plan_version is None
+    assert canonical(restored.model_dump(mode="json")) == canonical(historical)
+    assert digest(restored.model_dump(mode="json")) == digest(historical)
+    assert (
+        CompileRequest.model_validate(fresh.model_dump()).semantics.generation_plan_version
+        == "generation-plan-v2"
+    )
+    with pytest.raises(ValidationError):
+        request(function_spec, semantics={"generation_plan_version": "future"})

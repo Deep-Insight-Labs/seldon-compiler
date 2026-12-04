@@ -106,3 +106,59 @@ def test_native_capabilities_enter_shared_recipes_without_chat_substitution(
             assert (await state.usage()).calls == 0
 
     asyncio.run(scenario())
+
+
+@pytest.mark.parametrize("historical", [False, True])
+def test_generation_plan_is_frozen_before_dispatch_and_reused_on_resume(
+    tmp_path, function_spec, monkeypatch, historical
+):
+    from test_compile_contract import configuration
+    from test_compile_contract import request as make_request
+
+    from seldon_compiler import generation_planning
+    from seldon_compiler.contracts import digest
+
+    request = make_request(function_spec)
+    if historical:
+        frozen = request.model_dump(mode="json")
+        frozen["semantics"].pop("generation_plan_version")
+        request = CompileRequest.model_validate(frozen)
+    identity = digest(request.model_dump(mode="json"))
+    plans = []
+
+    async def pause(*args, generation_plan, **kwargs):
+        plans.append(generation_plan)
+        raise RuntimeError("paused_before_generation")
+
+    monkeypatch.setattr("seldon_compiler.preparation.generate_native", pause)
+
+    async def scenario():
+        config = configuration()
+        models = [
+            m.model_copy(update={"context_length": 65536, "max_output_tokens": 8192})
+            for m in config.models
+        ]
+        provider = LocalProvider(models, config.network)
+        async with LocalRunStore(
+            tmp_path / "freeze", identity=identity, limits=request.limits
+        ) as state:
+            with pytest.raises(RuntimeError, match="paused_before_generation"):
+                await prepare(request, LocalTransport(provider, state), state)
+            assert (await state.usage()).calls == 0
+            saved = await state.checkpoint("generation_plan:v1:" + identity)
+            assert saved == plans[0]
+            assert saved["version"] == (
+                "generation-plan-v1" if historical else "generation-plan-v2"
+            )
+        monkeypatch.setattr(
+            generation_planning, "build", lambda *a, **kw: pytest.fail("rebuilt frozen plan")
+        )
+        async with LocalRunStore(
+            tmp_path / "freeze", identity=identity, limits=request.limits
+        ) as state:
+            with pytest.raises(RuntimeError, match="paused_before_generation"):
+                await prepare(request, LocalTransport(provider, state), state)
+            assert plans[1] == plans[0]
+            assert (await state.usage()).calls == 0
+
+    asyncio.run(scenario())

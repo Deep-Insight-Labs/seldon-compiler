@@ -4,7 +4,14 @@ from __future__ import annotations
 
 from typing import Any, Literal
 
-from pydantic import BaseModel, ConfigDict, Field, StrictInt, model_validator
+from pydantic import (
+    BaseModel,
+    ConfigDict,
+    Field,
+    StrictInt,
+    model_serializer,
+    model_validator,
+)
 
 from .contracts import FunctionSpec, Plan, SearchPreferences
 from .frozen_options import SPECIALIST_FEEDBACK_ADMISSION
@@ -79,7 +86,16 @@ class FrozenSemantics(_Contract):
     generation_version: Literal["dataset-v3", "dataset-v4", "dataset-v5", "dataset-v6"] = (
         "dataset-v6"
     )
+    # Absent on historical serialized requests: preserve their digest and v1 replay.
+    generation_plan_version: Literal["generation-plan-v1", "generation-plan-v2"] | None = None
     construction_version: Literal["candidate-construction-v2"] = "candidate-construction-v2"
+
+    @model_serializer(mode="wrap")
+    def preserve_legacy_identity(self, handler):
+        value = handler(self)
+        if self.generation_plan_version is None:
+            value.pop("generation_plan_version", None)
+        return value
 
     @model_validator(mode="after")
     def reviewed_feedback(self):
@@ -96,7 +112,9 @@ class CompileRequest(_Contract):
     seed: StrictInt = Field(default=7, ge=0, le=2**31 - 1)
     roles: ModelRoles
     dataset: DatasetOptions = Field(default_factory=DatasetOptions)
-    semantics: FrozenSemantics = Field(default_factory=FrozenSemantics)
+    semantics: FrozenSemantics = Field(
+        default_factory=lambda: FrozenSemantics(generation_plan_version="generation-plan-v2")
+    )
 
     @model_validator(mode="after")
     def user_owned_reference(self):

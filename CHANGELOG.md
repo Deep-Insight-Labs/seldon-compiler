@@ -1,5 +1,22 @@
 # Changelog
 
+## 0.1.0.dev5 — independent generated-row identities
+
+New standalone preparations freeze `generation-plan-v2`. Live provider responses
+used a batch label as every row's group; treating that label as scenario identity
+discarded unrelated valid inputs until generation exhausted its bound. V2 assigns
+stable per-row identities and retains exact exclusion plus independent semantic
+duplicate auditing before partitioning. Historical v1 plans retain their original
+request bytes and grouping rules.
+
+Freeze local generation plans before dispatch and reuse them on resume. An optional
+serialized `generation_plan_version` identifies the new semantics; its absence
+keeps old request digests unchanged and selects v1. Hosted consumers can select v1
+explicitly while rolling out v2 readers, then enable v2 creation separately.
+
+This fixes data preparation, not measured model quality. No relaxed audit, larger
+attempt/spend limit or fabricated qualification result is introduced.
+
 ## 0.1.0.dev4 — explicit chat token-field compatibility
 
 Caller-owned chat model configuration can declare

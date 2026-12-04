@@ -126,19 +126,29 @@ async def prepare(request, transport, state_store, *, on_event=None):
         adaptive = request.semantics.generation_version == "dataset-v5"
         generation_plan = None
         if budgeted:
-            from .generation_planning import build
+            from .generation_planning import LEGACY_VERSION, build, validate
 
-            generation_plan = build(
-                spec,
-                training_spec(spec, request.seed, stratify=True),
-                lambda payload: resolve(
-                    payload,
-                    target,
-                    spec.output_token_policy,
-                    body=lambda value, _target: value,
-                    estimator_for=lambda _target: None,
-                ),
-            )
+            key = "generation_plan:v1:" + digest(request.model_dump(mode="json"))
+            generation_plan = await state_store.checkpoint(key)
+            if generation_plan is None:
+                generation_plan = build(
+                    spec,
+                    training_spec(spec, request.seed, stratify=True),
+                    lambda payload: resolve(
+                        payload,
+                        target,
+                        spec.output_token_policy,
+                        body=lambda value, _target: value,
+                        estimator_for=lambda _target: None,
+                    ),
+                    version=request.semantics.generation_plan_version or LEGACY_VERSION,
+                )
+                generation_plan = await state_store.checkpoint(key, generation_plan)
+            validate(generation_plan, spec)
+            if generation_plan["version"] != (
+                request.semantics.generation_plan_version or LEGACY_VERSION
+            ):
+                raise ValueError("generation_plan_invalid")
         minimum = list(sizes)
         if adaptive and not labeled:
             minimum[0] = request.dataset.training_minimum

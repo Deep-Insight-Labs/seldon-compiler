@@ -10,7 +10,7 @@ framing) against an 8,192-token generation allowance. Shortening the source's
 sample input did not change that maximum. Longer transport timeouts would not fix
 the output-fit mismatch.
 
-`dataset-v6` uses `generation-plan-v1`. The shared planner selects the median
+The initial `dataset-v6` release uses `generation-plan-v1`. The shared planner selects the median
 serialized-token-size training exemplar (lower median; digest tie-break), keeps
 the original Function/evaluation data unchanged, and fits a batch of at most five
 structured or ten simple inputs into 75% of the selected output allowance. The
@@ -55,3 +55,51 @@ preview count and recording-only zero-generation accounting.
 These checks use deterministic local providers. They do not establish live-model
 quality, provider latency, deployment acceptance or demo results. Package artifact
 and production lifecycle acceptance are recorded in the parent Seldon work log.
+
+
+## Versioned group identity correction (dev5)
+
+The first v6 sentiment qualification completed 56 generation calls successfully.
+Their 560 rows contained 361 normalized input identities (357 after preview-input
+exclusion), but 53 of 56 responses reused one group label for the entire batch.
+The nonadaptive v1 path treated that label as one scenario. Exact retained-response
+replay reproduces 49 accepted rows and `insufficient_evidence`, without reaching a
+semantic audit. No timeout, malformed response, schema rejection or missing usage
+caused this failure.
+
+`generation-plan-v2` makes independent row identity explicit and assigns the
+existing adaptive identity hash from seed/batch/row to generated rows. Input
+identity deduplication, holdout exclusion and the two agreeing semantic audits
+remain mandatory before partitioning. Supplied dataset groups are unchanged.
+`generation-plan-v1` keeps its original bytes and grouping behavior, with a golden
+fixture produced before the change. Unknown plan versions fail before dispatch.
+
+The shared `build(..., version=...)` API allows reader-first hosted rollout. New
+standalone default semantics include v2; historical serialized semantics omit the
+new optional field, retain their request digest and select v1. Preparation stores
+the full plan before generation and resumes that checkpoint rather than rebuilding
+it against changed defaults. SQLite interruption tests cover both versions.
+
+A compact fixture retains actual synthetic provider rows (without customer,
+transport or account metadata). Tests prove same-group unrelated rows survive v2,
+exact duplicates and held-out inputs remain excluded, and an injected known
+paraphrase is removed only after two agreeing audit decisions. V1 reproduces its
+historical insufficiency. Real HTTP/SQLite replay and existing v2–v5 goldens remain
+covered.
+
+Counterfactual replay of all retained responses under v2 accepted 347 rows after
+56 recorded calls, then requested an unrecorded small replenishment batch because
+the changed retained-row count alters later batch sizes. Replay stopped there:
+no missing response or semantic audit was fabricated. This proves the original
+loss mechanism; it does not establish live v2 generation quality or a completed
+production dataset. No paid retry was performed during implementation.
+
+
+Dev5 local artifact validation: built wheel and sdist, installed the wheel in a
+separate validation environment, copied tests/scripts outside the checkout, and
+ran `python -I -m pytest -q tests`: **411 passed in 74.33s**. The environment reused
+installed third-party dependencies only; the compiler resolved from the candidate
+wheel in its own site-packages, with no source path injection. Parent/backend
+installation remained dev4. Earlier source-checkout full-suite invocation mixed
+new pytest source with dev4 isolated CLI subprocesses and correctly hit old-reader
+rejection; that invocation was stopped and replaced by this artifact test.
