@@ -25,6 +25,35 @@ QUALIFICATION_VERSION = "conditional-qualification-v1"
 MAX_RATE_DRIFT = 0.3
 
 
+def inherits_reference_control(plan, reference):
+    """Learned tuning keeps source control only when every graph edge/kernel matches."""
+
+    def control(value):
+        data = value.model_dump(mode="json")
+        data.pop("fallback", None)
+        for step in data["steps"]:
+            if step["op"] in LEARNED_OPS:
+                for field in ("model", "prompt", "messages", "instruction_mode", "output_schema"):
+                    step.pop(field, None)
+        return data
+
+    return bool(plan.steps) and control(plan) == control(reference)
+
+
+def requires_qualification(plan, spec):
+    """New routing needs comparator evidence; inherited source control flow does not.
+
+    Model/prompt tuning still faces normal task, failure and resource constraints.
+    It cannot claim a newly learned routing gain. Direct-baseline classification
+    remains separate: appended instructions are not direct model substitution.
+    """
+    from .search import original_plan
+
+    return plan.version == "function-plan-v5" and not inherits_reference_control(
+        plan, original_plan(spec)
+    )
+
+
 def _dev(measurement):
     task = (measurement or {}) and measurement.task_evaluation
     if not task or task.get("role") != "development" or not task.get("group_stats"):

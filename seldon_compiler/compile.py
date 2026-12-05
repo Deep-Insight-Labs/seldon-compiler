@@ -1299,12 +1299,12 @@ async def _feedback(
 def _qualify_conditionals(
     spec, space, history, baseline, observations, policy, seed, context, provenance
 ):
-    from .conditional_qualification import qualify
+    from .conditional_qualification import qualify, requires_qualification
     from .search import original_plan
 
     reference = original_plan(spec)
     measured = {m.key: m for m in history}
-    conditional = [p for p in space if p.version == "function-plan-v5" and p.digest in measured]
+    conditional = [p for p in space if p.digest in measured and requires_qualification(p, spec)]
     recorded = {p.digest: observations.get((p.digest, "search:development"), []) for p in space}
     recorded[reference.digest] = observations.get((reference.digest, "reference:development"), [])
     measured.setdefault(reference.digest, baseline)

@@ -20,7 +20,7 @@ locks. Start from a tagged checkout:
 ```sh
 git clone https://github.com/Deep-Insight-Labs/seldon-compiler.git
 cd seldon-compiler
-git checkout compiler-v0.1.0.dev6
+git checkout compiler-v0.1.0.dev7
 python3.12 -m venv .venv
 . .venv/bin/activate
 python -m pip install '.[search]'
@@ -190,3 +190,10 @@ baseline in screening and reports. A changed kernel or route is a workflow chang
 When the field is absent, existing sequential reference behavior and digests remain
 unchanged. Artifacts with a declared reference workflow require runtime dev4, so
 older readers reject them instead of losing their output/control semantics.
+
+Existing conditional source workflows retain their baseline role during compilation.
+Model/prompt tuning that preserves all source routing and deterministic processing
+faces the usual quality, failure and resource checks, without claiming a newly
+learned routing improvement. New predicates, edges, steps or kernel changes still
+require conditional comparator qualification. Prompt-tuned variants remain separate
+from direct model substitutions.

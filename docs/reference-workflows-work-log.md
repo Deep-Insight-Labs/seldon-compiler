@@ -94,3 +94,40 @@ After the independent-review fixes, the complete default runtime suite passed
 installed-package boundary passed **418 tests**. Rebuilt non-editable dev4/dev6
 wheels passed **22 installed runtime reference tests** and **13 installed compiler
 boundary/reference tests**. The network-denied runtime probe again passed.
+
+## Inherited conditional nomination correction (dev7)
+
+A full hosted rehearsal found that new-routing qualification was applied to all
+v5 plans, including the source graph and faithful direct model assignments. The
+route-baseline lookup correctly could not identify two unconditional routing
+comparators for the customer's existing workflow, but the caller incorrectly used
+that as a reason to discard the direct baseline.
+
+`conditional_qualification.requires_qualification(plan, spec)` now nominates only
+v5 plans whose control differs from the source. Its shared
+`inherits_reference_control(plan, reference)` compares the entire plan while
+ignoring fallback and learned model/prompt/messages/instruction_mode/output_schema
+fields. It retains operations, call/step identities, input bindings, configuration,
+predicates, edges, deterministic schemas/kernels and limits. `is_direct` remains
+stricter; prompt tuning is not reported as direct model substitution. Ordinary
+quality/cost/failure selection is unchanged, and no new routing gain is attached
+to inherited control.
+
+Regression coverage uses the real conditional qualifier to reject a changed gate,
+retains unchanged/model-only/prompt-tuned graph evidence, checks other control and
+kernel mutations, and verifies ordinary quality rejection. A complete public
+HTTP/SQLite compile fixture freezes an explicit v5 source, measures both routes and
+models, retains an eligible faithful model substitution, exports that measured
+alternative through the public exporter and executes its artifact in a fresh
+installed-runtime process on both branches. External models are replaced only by
+a local HTTP fixture; authorization/budget accounting and the compiler lifecycle
+remain real. Runtime 0.1.1.dev4 is unchanged. Independent private route/repository/export/serve rehearsal and installed-package
+qualification precede publication.
+
+Dev7 local qualification: the complete suite against a non-editable provisional
+dev7 wheel and published runtime dev4 passed **428 tests** from outside the
+checkout. The seven focused cases also pass after adding explicit cost-floor and
+call-budget assertions. Independent private PG/Redis lifecycle rehearsal confirmed
+create/preview/compile/export/activate/immutable-serving/deletion using the shared
+helper, with external providers and enqueue delivery replaced at supported seams.
+No paid provider qualification or production deployment is implied.

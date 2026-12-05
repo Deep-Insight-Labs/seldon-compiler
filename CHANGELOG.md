@@ -1,5 +1,20 @@
 # Changelog
 
+## 0.1.0.dev7 — preserve inherited conditional workflows during qualification
+
+The compiler applied the new-routing comparator requirement to every v5 program,
+including the customer's unchanged source graph and model-only replacements. Those
+workflows need not be expressible as a new route between two unconditional models,
+so valid direct alternatives were removed with `route_baselines_unidentified`.
+
+Shared nomination now distinguishes inherited source control from new routing.
+Model and instruction/schema tuning can preserve that control only when operations,
+call bindings, inputs, configuration, predicates, edges, deterministic kernels and
+limits remain identical. These alternatives retain normal task-quality, failure,
+resource and selection requirements; prompt changes remain non-direct and do not
+acquire a new conditional-gain claim. New routing still requires the existing
+comparator/support qualification. Runtime remains `0.1.1.dev4`.
+
 ## 0.1.0.dev6 — declared reference workflows
 
 - Preserve optional `spec.reference_program` through reference execution, all direct
