@@ -181,22 +181,7 @@ def test_single_row_truncation_stops_instead_of_spending_remaining_budget(
     assert reports[-1]["generated_attempts"] < 200
 
 
-def test_v1_frozen_plan_and_request_keep_exact_golden_bytes(function_spec):
-    from pathlib import Path
-
-    from seldon_compiler.contracts import canonical
-    from seldon_compiler.generation_planning import LEGACY_VERSION
-
-    golden = json.loads((Path(__file__).parent / "fixtures/generation_plan_v1.json").read_text())
-    plan = build(function_spec, function_spec, resolver, version=LEGACY_VERSION)
-    validate(plan, function_spec)
-    assert canonical(plan) == canonical(golden["plan"])
-    assert canonical(request(plan, count=plan["batch_size"], batch=3, seed=7)) == canonical(
-        golden["request"]
-    )
-
-
-@pytest.mark.parametrize("version", ["future", "generation-plan-v3"])
+@pytest.mark.parametrize("version", ["future", "generation-plan-v4"])
 def test_unknown_plan_versions_refuse_before_provider_io(function_spec, version):
     with pytest.raises(ValueError, match="generation_plan_invalid"):
         build(
@@ -213,7 +198,9 @@ def test_unknown_plan_versions_refuse_before_provider_io(function_spec, version)
         request(plan, count=1, batch=0, seed=7)
 
 
-@pytest.mark.parametrize("version", ["generation-plan-v1", "generation-plan-v2"])
+@pytest.mark.parametrize(
+    "version", ["generation-plan-v1", "generation-plan-v2", "generation-plan-v3"]
+)
 def test_retained_batch_group_labels_do_not_establish_scenario_identity(function_spec, version):
     from pathlib import Path
 
@@ -286,3 +273,166 @@ def test_retained_batch_group_labels_do_not_establish_scenario_identity(function
     partitions = split_native(rows, (5, 5, 0, 0, 0), 7, version="dataset-v6")
     assert not ({row["group"] for row in partitions[0]} & {row["group"] for row in partitions[1]})
     assert asyncio.run(run()) == rows
+
+
+@pytest.mark.parametrize("version", ["generation-plan-v1", "generation-plan-v2"])
+def test_frozen_generation_versions_keep_request_bytes(function_spec, version):
+    from pathlib import Path
+
+    from seldon_compiler.contracts import canonical
+
+    golden = json.loads(
+        (Path(__file__).parent / f"fixtures/generation_plan_{version[-2:]}.json").read_text()
+    )
+    plan = build(function_spec, function_spec, resolver, version=version)
+    assert canonical(plan) == canonical(golden["plan"])
+    assert canonical(request(plan, count=plan["batch_size"], batch=3, seed=7)) == canonical(
+        golden["request"]
+    )
+
+
+def test_v3_preserves_v2_generation_envelope_and_group_semantics(function_spec):
+    plans = [
+        build(function_spec, function_spec, resolver, version=version)
+        for version in ("generation-plan-v2", "generation-plan-v3")
+    ]
+    assert request(plans[0], count=2, batch=3, seed=7) == request(
+        plans[1], count=2, batch=3, seed=7
+    )
+
+
+class DurableTruncation(ValueError):
+    """Hosted replay reconstructs explicit facts instead of the local error class."""
+
+    code = "provider_output_truncated"
+    execution_terminal = True
+    dispatch_certainty = "dispatched"
+    accounting_state = "settled"
+
+
+class OutlierProvider(Provider):
+    def __init__(self, *, second=False, persistent=False, error=ReceivedProviderError):
+        self.second = second
+        self.persistent = persistent
+        self.error = error
+        self.successful_inputs = []
+        super().__init__(self.fail)
+
+    def fail(self, body):
+        # Mirrors the production snapshot: batch 3, then singletons; the first
+        # singleton outlier leaves 78 accepted, 88 attempted, four failures.
+        if body["batch"] in ({0, 1, 2, 79, 80} if self.second else {0, 1, 2, 79}) or (
+            self.persistent and body["batch"] >= 4 and body["batch"] % 4 != 0
+        ):
+            if self.error is ReceivedProviderError:
+                raise self.error("provider_output_truncated", accounting_state="settled")
+            raise self.error("provider_output_truncated")
+        self.successful_inputs.extend(
+            {"text": f"situation {body['batch']}-{i}"} for i in range(body["count"])
+        )
+
+
+async def observed_outlier_generation(spec, provider, reports, version):
+    plan = build(spec, training(spec, ["evidence " * 1700]), resolver, version=version)
+    assert (plan["batch_size"], plan["output_tokens"]) == (3, 8192)
+
+    async def report(value):
+        reports.append(value)
+
+    return await generate_native(
+        spec,
+        80,
+        provider,
+        report,
+        run_id="observed-singleton-outlier",
+        resolve_model=lambda: "generator",
+        classify_failure=lambda value: (
+            "transient" if isinstance(value, DurableTruncation) else received_disposition(value)
+        ),
+        request_bytes=lambda p: len(json.dumps(p)),
+        version="dataset-v6",
+        minimum_total=80,
+        generation_plan=plan,
+    )
+
+
+@pytest.mark.parametrize("version", ["generation-plan-v1", "generation-plan-v2"])
+def test_frozen_singleton_policy_retains_observed_fatal_failure(function_spec, version):
+    provider, reports = OutlierProvider(), []
+    with pytest.raises(ValueError, match="generation_input_too_large"):
+        asyncio.run(observed_outlier_generation(function_spec, provider, reports, version))
+    assert reports[-1]["examples"] == 78
+    assert reports[-1]["generated_attempts"] == 88
+    assert reports[-1]["generation_failures"] == 4
+    assert "generation_singleton_replacements" not in reports[-1]
+    assert len(provider.calls) == 80
+
+
+@pytest.mark.parametrize("error", [ReceivedProviderError, DurableTruncation])
+def test_v3_replaces_one_settled_outlier_without_losing_78_good_rows(function_spec, error):
+    provider, reports = OutlierProvider(error=error), []
+    rows = asyncio.run(
+        observed_outlier_generation(function_spec, provider, reports, "generation-plan-v3")
+    )
+    before = next(r for r in reports if r.get("generated_attempts") == 88)
+    assert before["examples"] == 78 and before["generation_failures"] == 4
+    assert before["generation_singleton_replacements"] == 1
+    assert len(rows) == len({r["group"] for r in rows}) == 80
+    assert all(value in [r["input"] for r in rows] for value in provider.successful_inputs[:78])
+    generated = [(op, p) for op, p in provider.calls if ":generate:" in op]
+    assert len({op for op, _ in provider.calls}) == len(provider.calls)
+    assert all(p["max_tokens"] == 8192 for _, p in generated)
+    assert all(json.loads(p["messages"][1]["content"])["count"] == 1 for _, p in generated[4:])
+    assert max(r.get("generated_attempts", 0) for r in reports) <= 160
+
+
+def test_v3_repeated_settled_singletons_replenish_without_discarding_siblings(function_spec):
+    provider, reports = OutlierProvider(second=True, error=DurableTruncation), []
+    rows = asyncio.run(
+        observed_outlier_generation(function_spec, provider, reports, "generation-plan-v3")
+    )
+    retained = next(r for r in reports if r.get("generated_attempts") == 92)
+    assert retained["examples"] == 81
+    assert retained["generation_failures"] == 5
+    assert retained["generation_singleton_replacements"] == 2
+    assert len(rows) == 80
+    assert all(value in [r["input"] for r in rows] for value in provider.successful_inputs[:78])
+    assert max(r.get("generated_attempts", 0) for r in reports) <= 160
+    assert len({op for op, _ in provider.calls}) == len(provider.calls)
+
+
+def test_v3_persistent_settled_truncations_stop_at_existing_attempt_bound(function_spec):
+    provider, reports = OutlierProvider(persistent=True, error=DurableTruncation), []
+    with pytest.raises(ValueError, match="insufficient_evidence"):
+        asyncio.run(
+            observed_outlier_generation(function_spec, provider, reports, "generation-plan-v3")
+        )
+    # A valid sibling in each wave avoids the earlier stagnation stop and proves
+    # the unchanged 2x bound also limits repeatedly truncated fresh examples.
+    assert reports[-1]["generated_attempts"] == 160
+    assert reports[-1]["examples"] < 80
+    assert reports[-1]["generation_singleton_replacements"] > 2
+    assert len({op for op, _ in provider.calls}) == len(provider.calls)
+
+
+@pytest.mark.parametrize(
+    ("field", "value"),
+    [
+        ("accounting_state", "unknown"),
+        ("execution_terminal", False),
+        ("dispatch_certainty", "unknown"),
+    ],
+)
+def test_v3_does_not_replace_unproven_singleton_outcomes(function_spec, field, value):
+    class UnprovenTruncation(DurableTruncation):
+        pass
+
+    setattr(UnprovenTruncation, field, value)
+    provider, reports = OutlierProvider(error=UnprovenTruncation), []
+    with pytest.raises(ValueError, match="generation_input_too_large"):
+        asyncio.run(
+            observed_outlier_generation(function_spec, provider, reports, "generation-plan-v3")
+        )
+    assert reports[-1]["generated_attempts"] == 88
+    assert reports[-1]["examples"] == 78
+    assert reports[-1]["generation_singleton_replacements"] == 0

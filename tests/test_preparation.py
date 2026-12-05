@@ -38,7 +38,10 @@ def test_supplied_groups_are_frozen_without_hidden_generation(tmp_path, function
             }
         )
         endpoint = "https://inference.example/v1/chat/completions"
-        models = [model(endpoint), model(endpoint).model_copy(update={"id": "reference"})]
+        models = [
+            model(endpoint),
+            model(endpoint).model_copy(update={"id": "reference"}),
+        ]
         provider = LocalProvider(models, policy(endpoint))
         async with LocalRunStore(
             tmp_path / "run", identity="a" * 64, limits=request.limits
@@ -48,7 +51,11 @@ def test_supplied_groups_are_frozen_without_hidden_generation(tmp_path, function
                     await prepare(request, LocalTransport(provider, state), state)
             else:
                 prepared = await prepare(request, LocalTransport(provider, state), state)
-                assert [len(prepared.train), len(prepared.development), len(prepared.final)] == [
+                assert [
+                    len(prepared.train),
+                    len(prepared.development),
+                    len(prepared.final),
+                ] == [
                     160,
                     40,
                     80,
@@ -108,9 +115,9 @@ def test_native_capabilities_enter_shared_recipes_without_chat_substitution(
     asyncio.run(scenario())
 
 
-@pytest.mark.parametrize("historical", [False, True])
+@pytest.mark.parametrize("version", [None, "generation-plan-v2", "generation-plan-v3"])
 def test_generation_plan_is_frozen_before_dispatch_and_reused_on_resume(
-    tmp_path, function_spec, monkeypatch, historical
+    tmp_path, function_spec, monkeypatch, version
 ):
     from test_compile_contract import configuration
     from test_compile_contract import request as make_request
@@ -119,10 +126,12 @@ def test_generation_plan_is_frozen_before_dispatch_and_reused_on_resume(
     from seldon_compiler.contracts import digest
 
     request = make_request(function_spec)
-    if historical:
-        frozen = request.model_dump(mode="json")
+    frozen = request.model_dump(mode="json")
+    if version is None:
         frozen["semantics"].pop("generation_plan_version")
-        request = CompileRequest.model_validate(frozen)
+    else:
+        frozen["semantics"]["generation_plan_version"] = version
+    request = CompileRequest.model_validate(frozen)
     identity = digest(request.model_dump(mode="json"))
     plans = []
 
@@ -147,11 +156,11 @@ def test_generation_plan_is_frozen_before_dispatch_and_reused_on_resume(
             assert (await state.usage()).calls == 0
             saved = await state.checkpoint("generation_plan:v1:" + identity)
             assert saved == plans[0]
-            assert saved["version"] == (
-                "generation-plan-v1" if historical else "generation-plan-v2"
-            )
+            assert saved["version"] == (version or "generation-plan-v1")
         monkeypatch.setattr(
-            generation_planning, "build", lambda *a, **kw: pytest.fail("rebuilt frozen plan")
+            generation_planning,
+            "build",
+            lambda *a, **kw: pytest.fail("rebuilt frozen plan"),
         )
         async with LocalRunStore(
             tmp_path / "freeze", identity=identity, limits=request.limits

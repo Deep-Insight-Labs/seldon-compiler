@@ -8,8 +8,10 @@ from .contracts import canonical, digest
 
 LEGACY_VERSION = "generation-plan-v1"
 INDEPENDENT_ROWS_VERSION = "generation-plan-v2"
-VERSION = INDEPENDENT_ROWS_VERSION
-SUPPORTED_VERSIONS = frozenset({LEGACY_VERSION, VERSION})
+SINGLETON_REPLENISHMENT_VERSION = "generation-plan-v3"
+VERSION = SINGLETON_REPLENISHMENT_VERSION
+INDEPENDENT_ROW_VERSIONS = frozenset({INDEPENDENT_ROWS_VERSION, VERSION})
+SUPPORTED_VERSIONS = frozenset({LEGACY_VERSION, *INDEPENDENT_ROW_VERSIONS})
 GENERATION_VERSION = "dataset-v6"
 FAMILIES = ("ordinary", "empty", "ambiguous", "negative", "conflicting")
 
@@ -61,7 +63,7 @@ def request(plan, *, count, batch, seed, family_counts=None, recent_inputs=()):
                         " Assign a distinct group identifier to each independent row, never "
                         "the batch, family or sentiment label. The compiler assigns row IDs "
                         "and independently audits semantic duplicates before partitioning."
-                        if plan["version"] == VERSION
+                        if plan["version"] in INDEPENDENT_ROW_VERSIONS
                         else ""
                     )
                 ),
@@ -202,3 +204,13 @@ def received_disposition(error):
     if error.code in {"invalid_provider_output", "provider_output_truncated"}:
         return "transient"
     return "fatal"
+
+
+def settled_truncation(error):
+    """Received terminal evidence survives both local and hosted durable replay."""
+    return (
+        getattr(error, "code", None) == "provider_output_truncated"
+        and getattr(error, "execution_terminal", None) is True
+        and getattr(error, "dispatch_certainty", None) == "dispatched"
+        and getattr(error, "accounting_state", None) == "settled"
+    )

@@ -103,3 +103,42 @@ wheel in its own site-packages, with no source path injection. Parent/backend
 installation remained dev4. Earlier source-checkout full-suite invocation mixed
 new pytest source with dev4 isolated CLI subprocesses and correctly hit old-reader
 rejection; that invocation was stopped and replaced by this artifact test.
+
+
+## Bounded singleton outlier replenishment (dev8)
+
+The actual saved joint-workflow source and quoted v2 plan reproduced
+`generation_input_too_large` offline at exactly 78 accepted rows, 88 generated
+attempts and four failed batches. The plan used batch size 3 and an 8192-token
+output allowance. The scripted provider boundary reproduced three initial truncated
+batches followed by one truncated singleton. This was an output outlier, not
+increasing request context: the planner already strips evaluator data and includes
+only bounded prior-input identities. No paid calls were made.
+
+V3 preserves v2 generation bytes and independent row identities, but permits
+new independent singleton replacements when explicit durable evidence says the bad
+answer was terminal, dispatched and settled. Local received errors and hosted
+reconstructed durable errors use the same structural evidence check. Repeated
+outliers can be replenished without discarding completed siblings; the existing
+2x attempts, stagnation stop, audit limits and frozen transport resources bound
+persistent failures. No request is retried under the old operation, and no resource
+limit increases. Historical v1/v2 plans and omitted metadata retain their original
+behavior.
+
+Generic public fixtures reproduce the observed counters without publishing private
+source or benchmark content. Real loopback HTTP, the actual local transport adapter
+and SQLite cover charges for received truncated responses, successful siblings,
+completion after one or repeated outliers, reopening the run and no additional HTTP
+dispatches or accounting on replay. Historical v1/v2 plan/request fixtures and
+versioned preparation checkpoints cover byte identity and resume. Hosted application
+route/persistence/deployment evidence remains owned by the parent Seldon work log.
+
+Validation before release: focused generation/contracts/preparation and real
+HTTP/SQLite checks passed **59 tests**. Wheel and sdist were built without publishing;
+the wheel was installed in a separate `/tmp` validation environment. Tests and
+scripts were copied outside the checkout and `python -I -m pytest tests -q`
+passed **443 tests in 80.02s**. The compiler resolved from that wheel's own
+site-packages; only third-party dependencies were reused from the backend venv.
+Neither the backend nor NeMo environment was modified. Ruff and diff whitespace
+checks passed. These offline checks do not establish production deployment or
+live-provider generation quality.

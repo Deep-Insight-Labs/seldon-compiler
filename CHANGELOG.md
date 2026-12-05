@@ -1,5 +1,23 @@
 # Changelog
 
+## 0.1.0.dev8 — bounded singleton generation replenishment
+
+A received truncated singleton previously stopped dataset generation immediately,
+even when other independently generated rows were valid. New standalone runs freeze
+`generation-plan-v3`, which replenishes independent examples after terminal,
+dispatched, fully settled singleton truncations. Completed siblings remain eligible.
+Unknown accounting or dispatch never receives this allowance. Every replacement
+uses a new operation identity within existing generation-attempt, stagnation,
+output, time and spending limits. Persistent failures cannot create an unbounded
+loop or release previous charges.
+
+V3 preserves v2 request envelopes, compiler-owned row identities, deduplication,
+semantic audits and quality requirements. Explicit v1/v2 plans retain their bytes
+and immediate singleton-failure behavior; missing serialized metadata still selects
+v1. Resume reuses the frozen plan and recorded responses without resending them.
+The shared generator is used by both standalone and hosted adapters; hosted creation
+can select v3 explicitly after its readers are deployed. Runtime remains dev4.
+
 ## 0.1.0.dev7 — preserve inherited conditional workflows during qualification
 
 The compiler applied the new-routing comparator requirement to every v5 program,

@@ -87,7 +87,9 @@ class FrozenSemantics(_Contract):
         "dataset-v6"
     )
     # Absent on historical serialized requests: preserve their digest and v1 replay.
-    generation_plan_version: Literal["generation-plan-v1", "generation-plan-v2"] | None = None
+    generation_plan_version: (
+        Literal["generation-plan-v1", "generation-plan-v2", "generation-plan-v3"] | None
+    ) = None
     construction_version: Literal["candidate-construction-v2"] = "candidate-construction-v2"
 
     @model_serializer(mode="wrap")
@@ -113,7 +115,7 @@ class CompileRequest(_Contract):
     roles: ModelRoles
     dataset: DatasetOptions = Field(default_factory=DatasetOptions)
     semantics: FrozenSemantics = Field(
-        default_factory=lambda: FrozenSemantics(generation_plan_version="generation-plan-v2")
+        default_factory=lambda: FrozenSemantics(generation_plan_version="generation-plan-v3")
     )
 
     @model_validator(mode="after")

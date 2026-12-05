@@ -20,7 +20,7 @@ locks. Start from a tagged checkout:
 ```sh
 git clone https://github.com/Deep-Insight-Labs/seldon-compiler.git
 cd seldon-compiler
-git checkout compiler-v0.1.0.dev7
+git checkout compiler-v0.1.0.dev8
 python3.12 -m venv .venv
 . .venv/bin/activate
 python -m pip install '.[search]'
@@ -109,23 +109,26 @@ single-process local budget, not organization-wide distributed spend enforcement
 New standalone requests use `dataset-v6` synthetic generation. The compiler chooses
 a representative training input, plans batches against the configured generator's
 output allowance with 25% headroom, and freezes the request shape. New preparations
-freeze `generation-plan-v2`: generated rows receive compiler-owned stable identities,
-so a provider's batch-level group label cannot discard unrelated inputs. Exact
+freeze `generation-plan-v3`: generated rows receive compiler-owned stable identities,
+so a provider's batch-level group label cannot discard unrelated inputs. Received,
+terminal and fully settled singleton truncations can be replaced by fresh independent
+examples within existing attempt, stagnation and resource limits. Exact
 input/holdout exclusion and independent semantic duplicate auditing still precede
 partitioning. The complete plan is checkpointed before generation and reused on
 resume. Historical serialized semantics without `generation_plan_version` retain
-v1 identity and bytes; explicit semantics may select `generation-plan-v1` or
-`generation-plan-v2`. It rejects a
-representative that cannot fit one output before calling the provider. Full source
+v1 identity and bytes; explicit semantics may select `generation-plan-v1`,
+`generation-plan-v2` or `generation-plan-v3`. A representative that cannot fit
+one output is rejected before calling the provider. Full source
 and labeled inputs remain unchanged; long-input coverage comes from genuine
 measurements, not generated padding. A smaller synthetic exemplar is not evidence
 that long customer inputs were tested. Chunked alternatives still require an actual
 split execution before export eligibility.
 
 Received truncated answers consume their recorded usage and trigger smaller new
-batches under the existing cumulative limits. A single-row truncation stops
-generation. Sent requests without a response remain uncertain and are never
-replayed. Failed parallel generation reports its successful siblings before
+batches under the existing cumulative limits. V3 replenishes settled singleton
+outliers within those same bounds. V1/v2 stop at the first singleton truncation.
+A singleton without terminal settlement evidence never qualifies for replacement.
+Sent requests without a response remain uncertain and are never replayed. Failed parallel generation reports its successful siblings before
 stopping. Requests frozen with earlier dataset versions retain their original
 payloads and audit rules; resume does not migrate a run to v6.
 

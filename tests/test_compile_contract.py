@@ -149,10 +149,10 @@ def test_generation_plan_version_preserves_historical_request_identity(function_
     from seldon_compiler.contracts import canonical, digest
 
     fresh = request(function_spec)
-    assert fresh.semantics.generation_plan_version == "generation-plan-v2"
+    assert fresh.semantics.generation_plan_version == "generation-plan-v3"
     assert (
         fresh.model_dump(mode="json")["semantics"]["generation_plan_version"]
-        == "generation-plan-v2"
+        == "generation-plan-v3"
     )
     historical = fresh.model_dump(mode="json")
     historical["semantics"].pop("generation_plan_version")
@@ -162,7 +162,16 @@ def test_generation_plan_version_preserves_historical_request_identity(function_
     assert digest(restored.model_dump(mode="json")) == digest(historical)
     assert (
         CompileRequest.model_validate(fresh.model_dump()).semantics.generation_plan_version
-        == "generation-plan-v2"
+        == "generation-plan-v3"
     )
+    for version in ("generation-plan-v1", "generation-plan-v2", "generation-plan-v3"):
+        explicit = request(function_spec, semantics={"generation_plan_version": version})
+        serialized = explicit.model_dump(mode="json")
+        assert (
+            CompileRequest.model_validate(serialized).semantics.generation_plan_version == version
+        )
+        assert canonical(
+            CompileRequest.model_validate(serialized).model_dump(mode="json")
+        ) == canonical(serialized)
     with pytest.raises(ValidationError):
         request(function_spec, semantics={"generation_plan_version": "future"})

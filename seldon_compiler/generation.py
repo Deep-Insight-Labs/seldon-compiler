@@ -410,11 +410,18 @@ async def generate_native(
     if budgeted and total == 0:
         return []
     independent_row_ids = False
+    singleton_replenishment = False
+    singleton_replacements = 0
     if budgeted:
-        from .generation_planning import INDEPENDENT_ROWS_VERSION, validate
+        from .generation_planning import (
+            INDEPENDENT_ROW_VERSIONS,
+            SINGLETON_REPLENISHMENT_VERSION,
+            validate,
+        )
 
         validate(generation_plan, spec)
-        independent_row_ids = generation_plan["version"] == INDEPENDENT_ROWS_VERSION
+        independent_row_ids = generation_plan["version"] in INDEPENDENT_ROW_VERSIONS
+        singleton_replenishment = generation_plan["version"] == SINGLETON_REPLENISHMENT_VERSION
         # Long-input qualification uses genuine assigned evidence, never padding.
         length_floor = None
     adaptive = version == ADAPTIVE_GENERATION_VERSION or (budgeted and minimum_total is not None)
@@ -677,7 +684,14 @@ async def generate_native(
                         and getattr(value, "code", str(value)) == "provider_output_truncated"
                     ):
                         if requested_count == 1:
-                            fatal = fatal or ValueError("generation_input_too_large")
+                            from .generation_planning import settled_truncation
+
+                            if singleton_replenishment and settled_truncation(value):
+                                # Replenish independent examples under existing bounds;
+                                # never retry this operation or raise its allowance.
+                                singleton_replacements += 1
+                            else:
+                                fatal = fatal or ValueError("generation_input_too_large")
                         batch_size = min(batch_size, max(1, requested_count // 2))
                 elif isinstance(value, BaseException):
                     if not budgeted:
@@ -700,6 +714,11 @@ async def generate_native(
                     "generated_attempts": attempts,
                     "generation_failures": generation_failures,
                     "generation_refusals": generation_refusals,
+                    **(
+                        {"generation_singleton_replacements": singleton_replacements}
+                        if singleton_replenishment
+                        else {}
+                    ),
                     "generation_version": version,
                     "excluded_family_examples": excluded_family_examples,
                     "input_schema_rejections": input_schema_rejections,
