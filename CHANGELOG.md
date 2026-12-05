@@ -1,5 +1,20 @@
 # Changelog
 
+## 0.1.0.dev6 — declared reference workflows
+
+- Preserve optional `spec.reference_program` through reference execution, all direct
+  model-assignment candidates and standalone export. The runtime's central helper
+  replaces separate bare-call constructors that lost deterministic final processing
+  and conditional reference control flow.
+- Compare direct alternatives against the reference graph, allowing only LLM-model
+  and fallback changes. Existing deterministic reference kernels no longer count as
+  optimizer structural gains or cause direct baselines to disappear from screening.
+- Advertise span-review operators only in registry v7 and include the declared
+  reference graph in new planner tasks; historical registry/schema prompts retain
+  their bytes. Validate the optional frozen reference-registry marker.
+- Require runtime dev4 for the new source contract; previous source serialization,
+  digest and sequential behavior remain unchanged when the field is absent.
+
 ## 0.1.0.dev5 — independent generated-row identities
 
 New standalone preparations freeze `generation-plan-v2`. Live provider responses

@@ -20,7 +20,7 @@ locks. Start from a tagged checkout:
 ```sh
 git clone https://github.com/Deep-Insight-Labs/seldon-compiler.git
 cd seldon-compiler
-git checkout compiler-v0.1.0.dev5
+git checkout compiler-v0.1.0.dev6
 python3.12 -m venv .venv
 . .venv/bin/activate
 python -m pip install '.[search]'
@@ -81,7 +81,7 @@ Every invoked role is explicitly configured: reference/candidate, dataset
 generation, construction, reflection, evaluator inference and semantic judge.
 Unused roles can be omitted. OpenAI-compatible chat completions supports reference
 and compiler roles. Native candidate protocols `system_one` and `fastino_gliner`
-are supported with runtime `0.1.1.dev3`. Declare supported
+are supported with runtime dev3 or later; this source checkout requires dev4. Declare supported
 native modes and answer types explicitly; only configured candidate models enter
 search. Native models require an upstream identity and revision. Declare
 capabilities, context/output limits, optional
@@ -173,3 +173,20 @@ Changing adapter model/network metadata after transport construction fails befor
 provider dispatch; create a new compatible run/configuration instead. This seam
 allows external custody and worker dispatch without copying keys into environment
 variables or bypassing compiler accounting.
+
+## Existing workflow control and output
+
+A Function may declare optional `spec.reference_program`, using the runtime's
+bounded data-only Plan format to describe deterministic processing and conditional
+steps around its saved calls. Each original call appears once with its exact model,
+ID and original request; branches may skip calls. Native/generated reference steps,
+extra paid calls and altered instructions are rejected. The final value satisfies
+`spec.output_schema` and is scored like any replacement.
+
+Reference execution and explicit failure fallback use that complete program.
+Direct model-substitution candidates retain its kernels, bindings and control flow;
+only models and fallback allowance change. Such a substitution remains a direct
+baseline in screening and reports. A changed kernel or route is a workflow change.
+When the field is absent, existing sequential reference behavior and digests remain
+unchanged. Artifacts with a declared reference workflow require runtime dev4, so
+older readers reject them instead of losing their output/control semantics.

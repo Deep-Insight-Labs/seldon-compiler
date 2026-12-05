@@ -13,6 +13,7 @@ from . import planning
 from .contracts import Plan
 from .round_execution import RoundOutcome, RoundRecord, execute_round
 from .search import archive_frontier
+from .selection import is_direct
 
 
 class RoundPlanning(Protocol):
@@ -96,7 +97,8 @@ async def search_rounds(
                     reason = planning.NO_AFFORDABLE_CANDIDATE
                 if durable:
                     await state.checkpoint(
-                        f"search_stop:v1:{round_id}", {"reason": reason, "snapshot": snapshot}
+                        f"search_stop:v1:{round_id}",
+                        {"reason": reason, "snapshot": snapshot},
                     )
                 await planning_io.stopped(round_id, reason, snapshot)
                 return RoundOutcome(reason=reason)
@@ -155,13 +157,11 @@ def promote_screen(
             for p in eligible
             if p.digest in promoted
             or p.digest not in measured
-            or (len(p.steps) == 1 and p.steps[0].op in {"llm", "choice", "extract"})
+            or is_direct(p, reference)
+            or (len(p.steps) == 1 and p.steps[0].op in {"choice", "extract"})
         ]
     return [
         p
         for p in eligible
-        if reporting
-        or not final_screen
-        or p.digest in keep
-        or all(st.op == "llm" for st in p.steps)
+        if reporting or not final_screen or p.digest in keep or is_direct(p, reference)
     ]

@@ -6,7 +6,11 @@ from typing import Any, Protocol
 
 from pydantic import ValidationError
 from seldon_runtime.provider_error import ProviderError
-from seldon_runtime.semantic import CHUNK_OPERATORS, NEW_OPERATORS
+from seldon_runtime.semantic import (
+    CHUNK_OPERATORS,
+    NEW_OPERATORS,
+    SPAN_REVIEW_OPERATORS,
+)
 
 from .components import registry
 from .contracts import FunctionSpec, Plan, canonical, digest
@@ -54,7 +58,7 @@ def _guidance(contract):
     return text
 
 
-_V3_OPERATORS = NEW_OPERATORS | {
+_V3_OPERATORS = NEW_OPERATORS | SPAN_REVIEW_OPERATORS | {
     "normalize_text", "chunk_text", "retrieve_candidates", "exact_links", "resolve_links",
     "assemble_records",
 }  # fmt: skip
@@ -106,8 +110,11 @@ def normalize_proposal(raw, spec, models, *, strict=False):
     return {**raw, "version": version, "steps": steps}
 
 
-def plan_schema(*, extended=True, conditional=False):
+def plan_schema(*, extended=True, conditional=False, reference_program=False):
     schema = Plan.model_json_schema()
+    if not reference_program:
+        operations = schema["$defs"]["Step"]["properties"]["op"]
+        operations["enum"] = [op for op in operations["enum"] if op not in SPAN_REVIEW_OPERATORS]
     from seldon_runtime.research_kernels import active
 
     runtime = active()
@@ -154,6 +161,9 @@ def proposal_payload(
     The private platform decorates this base payload for historical research runs.
     """
     task = spec.model_dump(include={"calls", "bindings", "inputs", "input_schema", "output_schema"})
+    if spec.reference_program is not None:
+        task["reference_program"] = spec.reference_program.model_dump(mode="json")
+        component_registry_version = component_registry_version or "semantic-components-v7"
     if guidance == "structural-proposal-v4":
         task["evaluation"] = (
             spec.evaluation.model_dump(exclude={"examples"}) if spec.evaluation else None
@@ -181,7 +191,12 @@ def proposal_payload(
                 "content": canonical(
                     {
                         "spec": task,
-                        "plan_schema": plan_schema(),
+                        "plan_schema": plan_schema(
+                            reference_program=component_registry_version
+                            == "semantic-components-v7",
+                            conditional=spec.reference_program is not None
+                            and spec.reference_program.version == "function-plan-v5",
+                        ),
                         "models": models,
                         "component_registry": registry(
                             models,
@@ -197,6 +212,10 @@ def proposal_payload(
         "max_tokens": 4096,
         "response_format": {"type": "json_object"},
     }
+    if spec.reference_program is not None:
+        payload["messages"][0]["content"] = payload["messages"][0]["content"].replace(
+            "COMPLETE linear pipelines", "COMPLETE bounded pipelines"
+        )
     return payload
 
 
@@ -292,7 +311,10 @@ async def propose_programs(
                     strict_schemas=strict,
                     effective_native_edits=contract == "structural-proposal-v4",
                 )
-                if plan.version == "function-plan-v5":
+                if plan.version == "function-plan-v5" and (
+                    spec.reference_program is None
+                    or spec.reference_program.version != "function-plan-v5"
+                ):
                     raise ValueError("conditional_workflows_disabled_for_legacy_proposal")
                 if validate_extra is not None:
                     validate_extra(plan, valid)

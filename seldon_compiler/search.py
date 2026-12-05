@@ -7,7 +7,9 @@ import math
 import random
 from dataclasses import dataclass
 
-from .contracts import FunctionSpec, Plan, Policy, Step, canonical
+from seldon_runtime.contracts import reference_plan
+
+from .contracts import FunctionSpec, Plan, Policy, canonical
 
 
 @dataclass(frozen=True)
@@ -223,7 +225,13 @@ def preference_failures(row, reference, policy, *, require_development=True, bou
             policy.max_cost_ratio,
             reference.cost,
         ),
-        ("latency", row.p95_ms, policy.max_p95_ms, policy.max_latency_ratio, reference.p95_ms),
+        (
+            "latency",
+            row.p95_ms,
+            policy.max_p95_ms,
+            policy.max_latency_ratio,
+            reference.p95_ms,
+        ),
     ):
         if absolute is not None and (
             current is None or not math.isfinite(current) or current > absolute
@@ -405,7 +413,10 @@ def finalists(
     ordered = sorted(best.values(), key=rank)
     if exclude_violations:
         ordered = [r for r in ordered if not violations[r.key]]
-    direct = {p.digest for p in plans if all(s.op == "llm" for s in p.steps)}
+    from .selection import is_direct
+
+    original = next((p for p in plans if p.digest == reference.key), None)
+    direct = {p.digest for p in plans if is_direct(p, original)}
     chosen = ordered[:1]
     for pool in (
         [r for r in ordered if r.key in direct and qualifies(r)],
@@ -428,10 +439,7 @@ def finalists(
 
 
 def original_plan(spec: FunctionSpec) -> Plan:
-    return Plan(
-        version="function-plan-v2",
-        steps=[Step(id=call.id, op="llm", model=call.model, call=call.id) for call in spec.calls],
-    )
+    return reference_plan(spec)
 
 
 def candidates(
@@ -441,16 +449,19 @@ def candidates(
     plans = [original_plan(spec)]
     for model in smaller_models[:3]:
         plans.append(
-            Plan(steps=[Step(id=c.id, op="llm", model=model, call=c.id) for c in spec.calls])
+            reference_plan(
+                spec,
+                model_overrides={c.id: model for c in spec.calls},
+                version="function-plan-v1",
+            )
         )
     if smaller_models:
         for assignment in itertools.product(*[[c.model, smaller_models[0]] for c in spec.calls]):
             plans.append(
-                Plan(
-                    steps=[
-                        Step(id=c.id, op="llm", model=m, call=c.id)
-                        for c, m in zip(spec.calls, assignment, strict=True)
-                    ]
+                reference_plan(
+                    spec,
+                    model_overrides={c.id: m for c, m in zip(spec.calls, assignment, strict=True)},
+                    version="function-plan-v1",
                 )
             )
     # Legal recipes are interleaved by topology. No dataset/task names enter construction.
@@ -607,7 +618,8 @@ def next_candidate(
                 cs.add(InCondition(parameter, cs[parent], allowed))
         encoded = {
             k: Configuration(
-                cs, values={name: value for name, value in v.items() if value is not None}
+                cs,
+                values={name: value for name, value in v.items() if value is not None},
             ).get_array()
             for k, v in features.items()
         }
@@ -625,7 +637,10 @@ def next_candidate(
             )
             model.train(x, np.array([getattr(r, metric) for r in usable]))
             mean, variance = model.predict(np.array([encoded[p.digest] for p in remaining]))
-            predictions[metric] = (mean.ravel(), np.sqrt(np.maximum(variance.ravel(), 1e-10)))
+            predictions[metric] = (
+                mean.ravel(),
+                np.sqrt(np.maximum(variance.ravel(), 1e-10)),
+            )
         (q, qs), (lat, ls) = predictions["quality"], predictions["p95_ms"]
         if monetary_required:
             c, csd = predictions["cost"]

@@ -173,12 +173,19 @@ def registry(models, primitives, *, extended=True, version=None, prices=None, ta
     ``version="semantic-components-v5"`` (frozen by feedback-admission-v1) adds the
     primitive semantic contracts; ``prices`` maps a primitive model to its pinned
     per-million-token prices and context. Study v4 keeps its frozen targets-based
-    descriptions. Otherwise the v3/v2 bytes are unchanged.
+    descriptions. V7 additionally exposes reference-workflow span-review operators.
+    Otherwise the v2-v6 bytes are unchanged.
     """
-    from seldon_runtime.semantic import CHUNK_OPERATORS, NEW_OPERATORS
+    from seldon_runtime.semantic import (
+        CHUNK_OPERATORS,
+        NEW_OPERATORS,
+        SPAN_REVIEW_OPERATORS,
+    )
 
     result = []
     for op, (arity, keys) in OPERATORS.items():
+        if op in SPAN_REVIEW_OPERATORS and version != "semantic-components-v7":
+            continue
         if not extended and op in NEW_OPERATORS | CHUNK_OPERATORS:
             continue
         contract = semantic_contract(op)
@@ -235,7 +242,11 @@ def registry(models, primitives, *, extended=True, version=None, prices=None, ta
         }
         for model in models
     )
-    described = extended and version in {PRIMITIVE_REGISTRY_VERSION, "semantic-components-v6"}
+    described = extended and version in {
+        PRIMITIVE_REGISTRY_VERSION,
+        "semantic-components-v6",
+        "semantic-components-v7",
+    }
     study_described = version == STUDY_PRIMITIVE_REGISTRY_VERSION
     for primitive in primitives:
         entry = {
@@ -252,7 +263,10 @@ def registry(models, primitives, *, extended=True, version=None, prices=None, ta
         }
         if described:
             entry.update(primitive_contract(primitive, (prices or {}).get(primitive["model"])))
-            if version == "semantic-components-v6" and primitive["kind"] == "choice":
+            if (
+                version in {"semantic-components-v6", "semantic-components-v7"}
+                and primitive["kind"] == "choice"
+            ):
                 from copy import deepcopy
 
                 entry = deepcopy(entry)

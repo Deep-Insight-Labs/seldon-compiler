@@ -362,14 +362,29 @@ def candidate_rows(measurements, reference, plans):
     return rows, reference
 
 
-def is_direct(plan):
-    """Spike D-11 definition: LLM-only steps with no appended instruction."""
-    return bool(plan.steps) and all(step.op == "llm" and not step.prompt for step in plan.steps)
+def is_direct(plan, original=None):
+    """Model substitution preserves the reference workflow, including its kernels."""
+    if original is None:
+        return bool(plan.steps) and all(step.op == "llm" and not step.prompt for step in plan.steps)
+
+    def structure(value):
+        data = value.model_dump(mode="json")
+        data.pop("fallback", None)
+        # These versions share sequential semantics; graph versions remain distinct.
+        if data.get("version") in {"function-plan-v1", "function-plan-v2"}:
+            data["version"] = "sequential"
+        for step in data["steps"]:
+            if step["op"] == "llm":
+                step.pop("model", None)
+        return data
+
+    return bool(plan.steps) and structure(plan) == structure(original)
 
 
 def best_direct(measurements, reference, plans, preferences, context):
     """Best eligible direct program under the same order, excluding the reference."""
-    direct = [plan for plan in plans if is_direct(plan)]
+    original = next((plan for plan in plans if plan.digest == reference.key), None)
+    direct = [plan for plan in plans if is_direct(plan, original)]
     keys = {plan.digest for plan in direct}
     rows, own_reference = candidate_rows(
         [row for row in measurements if row.key in keys or row.key == reference.key],

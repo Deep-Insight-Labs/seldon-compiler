@@ -139,7 +139,10 @@ async def propose_feedback(
                             await on_invalid(_proposal_digest(raw), reason)
                         continue
                 elif narrow:
-                    from .feedback_guidance import explicit_scope_violation, structure_preserving
+                    from .feedback_guidance import (
+                        explicit_scope_violation,
+                        structure_preserving,
+                    )
 
                     if explicit_scope_violation(parent, raw, spec):
                         if on_invalid is not None:
@@ -344,6 +347,9 @@ def feedback_payload(
         if len(examples) == 8:
             break
     task = spec.model_dump(include={"calls", "bindings", "input_schema", "output_schema"})
+    if spec.reference_program is not None:
+        task["reference_program"] = spec.reference_program.model_dump(mode="json")
+        component_registry_version = component_registry_version or "semantic-components-v7"
     if effective_native_edits and spec.evaluation is None:
         task.update(spec.model_dump(include={"evaluator", "rubric"}))
     payload = {
@@ -370,7 +376,11 @@ def feedback_payload(
                         if spec.evaluation
                         else None,
                         "training_feedback": examples,
-                        "plan_schema": plan_schema(conditional=conditional),
+                        "plan_schema": plan_schema(
+                            conditional=conditional,
+                            reference_program=component_registry_version
+                            == "semantic-components-v7",
+                        ),
                         "models": models,
                     }
                 ),
@@ -452,6 +462,9 @@ def feedback_payload(
                 body["models"],
                 primitives,
                 version=component_registry_version,
+                prices=registry_prices
+                if component_registry_version == "semantic-components-v7"
+                else None,
                 targets=component_targets,
             )
         )

@@ -413,7 +413,10 @@ def annotate_selection(options, spec, alternatives):
 
     measurements = [measurement(a) for a in alternatives]
     plans = [Plan.model_validate(a["program"]) for a in alternatives]
-    direct_keys = {p.digest for p in plans if is_direct(p)}
+    from .search import original_plan
+
+    original = original_plan(spec)
+    direct_keys = {p.digest for p in plans if is_direct(p, original)}
     reference_report = alternatives[0]["report"]
     reference = _report_measurement(
         reference_report["reference"].get("key", "reference"),
@@ -650,7 +653,7 @@ def build_alternative_reports(
             from .contracts import SearchPreferences
             from .search import Measurement, preference_failures
 
-            def measured(side, task_key):
+            def measured(side, task_key, *, evidence=evidence, plan=plan):
                 metrics = evidence[side]
                 return Measurement(
                     key=plan.digest if side == "candidate" else reference_digest,

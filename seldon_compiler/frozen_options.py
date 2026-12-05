@@ -120,6 +120,7 @@ EVALUATION_V2_METRICS = frozenset(
 
 def optimizer_contract(row) -> str | None:
     """Return the run's frozen contract; unknown versions fail before any dispatch."""
+    reference_program_registry(row)
     value = (row.get("budgets") or {}).get("optimizer_contract_version")
     if value is None:
         return None
@@ -397,3 +398,11 @@ def feedback_admission_value(value) -> dict | None:
     if value not in (FEEDBACK_ADMISSION, SPECIALIST_FEEDBACK_ADMISSION):
         raise ValueError("feedback_admission_unsupported")
     return dict(value)
+
+
+def reference_program_registry(row) -> str | None:
+    """Read the optional source-workflow registry without changing older snapshots."""
+    value = (row.get("budgets") or {}).get("reference_program_registry")
+    if value is not None and value != "semantic-components-v7":
+        raise ValueError("reference_program_registry_unsupported")
+    return value
