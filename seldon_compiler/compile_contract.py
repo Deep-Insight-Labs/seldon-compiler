@@ -91,6 +91,7 @@ class FrozenSemantics(_Contract):
         Literal["generation-plan-v1", "generation-plan-v2", "generation-plan-v3"] | None
     ) = None
     task_proof_policy: Literal["best-effort-v1"] | None = None
+    input_admission_policy: Literal["input-admission-v1"] | None = None
     construction_version: Literal["candidate-construction-v2"] = "candidate-construction-v2"
 
     @model_serializer(mode="wrap")
@@ -100,6 +101,8 @@ class FrozenSemantics(_Contract):
             value.pop("generation_plan_version", None)
         if self.task_proof_policy is None:
             value.pop("task_proof_policy", None)
+        if self.input_admission_policy is None:
+            value.pop("input_admission_policy", None)
         return value
 
     @model_validator(mode="after")
@@ -119,7 +122,9 @@ class CompileRequest(_Contract):
     dataset: DatasetOptions = Field(default_factory=DatasetOptions)
     semantics: FrozenSemantics = Field(
         default_factory=lambda: FrozenSemantics(
-            generation_plan_version="generation-plan-v3", task_proof_policy="best-effort-v1"
+            generation_plan_version="generation-plan-v3",
+            task_proof_policy="best-effort-v1",
+            input_admission_policy="input-admission-v1",
         )
     )
 

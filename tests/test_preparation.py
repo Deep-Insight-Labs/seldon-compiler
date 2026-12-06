@@ -13,7 +13,10 @@ from seldon_compiler.preparation import prepare
 
 
 @pytest.mark.parametrize("invalid", [False, True])
-def test_supplied_groups_are_frozen_without_hidden_generation(tmp_path, function_spec, invalid):
+@pytest.mark.parametrize("input_policy", [None, "input-admission-v1"])
+def test_supplied_groups_are_frozen_without_hidden_generation(
+    tmp_path, function_spec, invalid, input_policy
+):
     async def scenario():
         spec = function_spec.model_dump()
         spec["calls"][0]["max_tokens"] = 64
@@ -37,6 +40,13 @@ def test_supplied_groups_are_frozen_without_hidden_generation(tmp_path, function
                 "dataset": {"inputs": rows},
             }
         )
+        request = request.model_copy(
+            update={
+                "semantics": request.semantics.model_copy(
+                    update={"input_admission_policy": input_policy}
+                )
+            }
+        )
         endpoint = "https://inference.example/v1/chat/completions"
         models = [
             model(endpoint),
@@ -47,7 +57,8 @@ def test_supplied_groups_are_frozen_without_hidden_generation(tmp_path, function
             tmp_path / "run", identity="a" * 64, limits=request.limits
         ) as state:
             if invalid:
-                with pytest.raises(ValueError, match="duplicate_scenario_groups"):
+                expected = "provided_input_invalid" if input_policy else "duplicate_scenario_groups"
+                with pytest.raises(ValueError, match=expected):
                     await prepare(request, LocalTransport(provider, state), state)
             else:
                 prepared = await prepare(request, LocalTransport(provider, state), state)

@@ -102,7 +102,7 @@ def export_artifact(
         raw = {
             "version": "compiler-artifact-v1",
             "compiler_version": version("seldon-compiler"),
-            "runtime_version": RUNTIME_VERSION,
+            "runtime_version": RUNTIME_VERSION if spec.input_checks is not None else "0.1.1.dev4",
             "optimizer_contract_version": request.semantics.optimizer_contract_version,
             "instruction_envelope": request.semantics.instruction_envelope,
             "conditional": request.semantics.conditional_workflows_enabled,

@@ -394,6 +394,7 @@ async def generate_native(
     required_family_count=1,
     generation_plan=None,
     task_proof_policy=None,
+    input_admission_policy=None,
 ) -> list[dict]:
     """Await metered calls; at most 2x target inputs and three versioned audit rounds.
 
@@ -402,15 +403,19 @@ async def generate_native(
     metering and replay. Only terminal replaceable failures may be classified as
     transient/refusal. Unknown dispatch and cancellation must remain fatal.
     """
+    from .input_admission import inspect_input
+    from .input_admission import validate_policy as validate_input_policy
     from .task_proof import summary, validate_policy
 
     best_effort = validate_policy(task_proof_policy) is not None
+    checked_inputs = validate_input_policy(input_admission_policy) is not None
     if best_effort:
         # Execution proof inputs must remain genuinely generated and audited.
         length_floor = None
     seed = run_id if sampling_seed is None else sampling_seed
     rows, attempts, batch = [], 0, 0
     input_schema_rejections = 0
+    input_rejections = Counter()
     families = generation_families(version)
     namespace = version.replace("-", ":")
     budgeted = version == BUDGETED_GENERATION_VERSION
@@ -529,7 +534,10 @@ async def generate_native(
     async def finish_proof(reason):
         result = rows[:total]
         await report(
-            {"examples": len(result), "task_proof": summary(total, len(result), stop_reason=reason)}
+            {
+                "examples": len(result),
+                "task_proof": summary(total, len(result), stop_reason=reason),
+            }
         )
         if not result:
             raise ValueError("insufficient_evidence")
@@ -648,11 +656,14 @@ async def generate_native(
                     model, payload, operation=f"{namespace}:generate:{number}"
                 )
                 examples = value.get("examples")
-                if not isinstance(examples, list) or len(examples) < count:
+                if not isinstance(examples, list) or (not checked_inputs and len(examples) < count):
                     raise MalformedBatch()
                 # Providers can overproduce valid examples. Keep the requested
                 # prefix within the sample budget; the full response is metered.
                 examples = examples[:count]
+                if checked_inputs and len(examples) < count:
+                    input_rejections["$row:missing_generated_row"] += count - len(examples)
+                admitted = []
                 for item_index, item in enumerate(examples):
                     if (
                         not isinstance(item, dict)
@@ -661,7 +672,25 @@ async def generate_native(
                         or item.get("family") not in LEGACY_FAMILIES
                         or not isinstance(item.get("group"), str)
                     ):
+                        if checked_inputs:
+                            input_rejections["$row:invalid_generated_row"] += 1
+                            continue
                         raise MalformedBatch()
+                    if checked_inputs:
+                        failures = inspect_input(spec, item["input"], policy=input_admission_policy)
+                        if (
+                            not failures
+                            and not spec.input_schema
+                            and not follows_input_contract(spec, item["input"])
+                        ):
+                            failures = [{"check_id": "$schema", "reason": "input_schema"}]
+                        if failures:
+                            # Count rejected rows by their first failed contract check;
+                            # never log source values or provider explanations.
+                            failure = failures[0]
+                            input_rejections[f"{failure['check_id']}:{failure['reason']}"] += 1
+                            input_schema_rejections += int(failure["check_id"] == "$schema")
+                            continue
                     item["group"] = (
                         digest({"seed": str(seed), "batch": number, "row": item_index})
                         if adaptive or independent_row_ids
@@ -671,8 +700,11 @@ async def generate_native(
                         "conflicting",
                         "instruction_data",
                     }
-                accepted = [item for item in examples if item["family"] in families]
-                excluded_family_examples += len(examples) - len(accepted)
+                    admitted.append(item)
+                accepted = [item for item in admitted if item["family"] in families]
+                excluded_family_examples += len(admitted) - len(accepted)
+                if checked_inputs:
+                    return accepted
                 valid = [item for item in accepted if follows_input_contract(spec, item["input"])]
                 input_schema_rejections += len(accepted) - len(valid)
                 return valid
@@ -740,6 +772,7 @@ async def generate_native(
                     "generation_version": version,
                     "excluded_family_examples": excluded_family_examples,
                     "input_schema_rejections": input_schema_rejections,
+                    **({"input_rejections": dict(input_rejections)} if checked_inputs else {}),
                     "audit_round": audit_round,
                 }
             )

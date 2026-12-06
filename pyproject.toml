@@ -4,14 +4,14 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "seldon-compiler"
-version = "0.1.0.dev9"
+version = "0.1.0.dev10"
 description = "Local optimization and evaluation of explicit LLM Functions"
 readme = "README.md"
 license = "Elastic-2.0"
 license-files = ["LICENSE", "NOTICE", "THIRD_PARTY_NOTICES.md"]
 requires-python = ">=3.12"
 dependencies = [
-    "seldon-runtime==0.1.1.dev4",
+    "seldon-runtime==0.1.1.dev5",
     "pydantic>=2",
     "jsonschema>=4.21",
     "numpy>=1.26,<3",

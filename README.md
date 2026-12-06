@@ -20,7 +20,7 @@ locks. Start from a tagged checkout:
 ```sh
 git clone https://github.com/Deep-Insight-Labs/seldon-compiler.git
 cd seldon-compiler
-git checkout compiler-v0.1.0.dev9
+git checkout compiler-v0.1.0.dev10
 python3.12 -m venv .venv
 . .venv/bin/activate
 python -m pip install '.[search]'
@@ -81,7 +81,7 @@ Every invoked role is explicitly configured: reference/candidate, dataset
 generation, construction, reflection, evaluator inference and semantic judge.
 Unused roles can be omitted. OpenAI-compatible chat completions supports reference
 and compiler roles. Native candidate protocols `system_one` and `fastino_gliner`
-are supported with runtime dev3 or later; this source checkout requires dev4. Declare supported
+are supported with runtime dev3 or later; this source checkout requires dev5. Declare supported
 native modes and answer types explicitly; only configured candidate models enter
 search. Native models require an upstream identity and revision. Declare
 capabilities, context/output limits, optional
@@ -141,6 +141,24 @@ provider/audit failures still stop compilation. Resume restores the actual froze
 proof count without refilling it. Historical serialized requests without the
 marker retain strict counts and their original identity. Other dataset layouts
 and explicitly supplied input datasets retain their existing behavior.
+
+Fresh standalone requests also freeze `input_admission_policy="input-admission-v1"`.
+Generated inputs must satisfy the input schema and optional `spec.input_checks`
+before they enter execution. Checks can verify source span offsets and text,
+unique identifiers, references, counts, scalar comparisons, lengths and decimal
+totals. They reject inconsistent data without rewriting it. Invalid generated
+rows do not discard valid siblings; independent replacements use the existing
+generation attempt and resource limits. Progress records rejected row counts by
+check and reason, and preparation checkpoints retain those diagnostics on resume.
+
+Supplied `dataset.inputs` are checked before evaluator inference or provider calls.
+An invalid row reports a zero-based row index, check ID, reason and declared paths,
+without echoing its contents. Supplied inputs must have nonempty groups, must not
+repeat identical inputs, and must remain separate from evaluation inputs/groups.
+Distinct related rows may share a group. Historical requests without the input
+admission marker keep their previous admission behavior. Input checks remain part
+of the exported execution contract: artifacts with checks require runtime dev5;
+artifacts without checks retain their dev4 minimum reader.
 
 Sent requests without a response remain uncertain and are never replayed. Failed parallel generation reports its successful siblings before
 stopping. Requests frozen with earlier dataset versions retain their original

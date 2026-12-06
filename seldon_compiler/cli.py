@@ -20,6 +20,7 @@ from .compile_contract import (
     validate_configuration,
 )
 from .contracts import digest
+from .input_admission import InputAdmissionError, validate_provided_inputs
 from .local_provider import LocalProvider, ProviderCallError
 from .local_state import LocalRunStore, LocalStateError
 from .run_files import (
@@ -91,6 +92,11 @@ def _load_configuration(path):
 
 
 def _validate(request, config):
+    validate_provided_inputs(
+        request.spec,
+        request.dataset.inputs,
+        policy=request.semantics.input_admission_policy,
+    )
     try:
         validate_configuration(request, config)
         assert_no_secrets(request.model_dump(mode="json"), config.models)
@@ -191,6 +197,8 @@ async def _execute(args, request, config):
                     "round",
                     "fidelity",
                     "count",
+                    "input_rejections",
+                    "input_schema_rejections",
                 )
                 if key in event
             }
@@ -295,6 +303,7 @@ _INPUT_CODES = {
 
 def main(argv=None):
     correlation = str(uuid4())
+    detail = None
     try:
         status, output = _run(_parser().parse_args(argv))
         print(json.dumps(output, allow_nan=False))
@@ -305,6 +314,8 @@ def main(argv=None):
         code, status = "cancelled", 130
     except _Failure as exc:
         code, status = exc.code, exc.status
+    except InputAdmissionError as exc:
+        code, status, detail = exc.code, 2, exc.detail
     except FileError as exc:
         code, status = exc.code, 3 if exc.code == "local_write_failed" else 2
     except ExportError as exc:
@@ -316,7 +327,7 @@ def main(argv=None):
         code, status = exc.code, 3
     except ValidationError:
         code, status = "input_invalid", 2
-    except Exception as exc:
+    except Exception as exc:  # noqa: BLE001 - sanitize the CLI process boundary.
         logging.getLogger(__name__).error(
             "compiler_execution_failed",
             extra={
@@ -333,6 +344,7 @@ def main(argv=None):
                 "error": code,
                 "message": "The operation did not complete.",
                 "correlation_id": correlation,
+                **({"detail": detail} if detail is not None else {}),
             }
         )
     )

@@ -1,5 +1,22 @@
 # Changelog
 
+## 0.1.0.dev10 — validate input consistency before execution
+
+Schema-valid synthetic inputs could contain inconsistent span coordinates,
+identifiers, references or totals and reach a paid workflow before failing. New
+standalone runs freeze `input_admission_policy="input-admission-v1"` and use the
+runtime's bounded input validator during generation. Invalid rows are excluded
+individually while valid siblings remain eligible for the existing semantic audit.
+Replenishment stays within the original generation and spending bounds. Rejection
+counts use check IDs and reason codes and survive preparation checkpoint/resume.
+
+Supplied inputs fail before evaluator inference or provider calls, with content-free
+row/check/path diagnostics. Exact duplicate supplied inputs and overlap with
+evaluation input/group identities are rejected; distinct related rows retain
+shared-group partitioning. Missing policy metadata preserves historical semantics
+and serialized request identities. The compiler requires runtime `0.1.1.dev5`;
+exports declare dev5 only when input checks are present and retain dev4 otherwise.
+
 ## 0.1.0.dev9 — best-effort generated execution proofs
 
 Labeled tasks previously failed preparation when bounded generation and semantic

@@ -142,3 +142,47 @@ site-packages; only third-party dependencies were reused from the backend venv.
 Neither the backend nor NeMo environment was modified. Ruff and diff whitespace
 checks passed. These offline checks do not establish production deployment or
 live-provider generation quality.
+
+## Input contract admission (dev10)
+
+The shared compiler now validates generated inputs with the runtime's declarative
+input checks before workflow execution. The new optional frozen
+`input_admission_policy="input-admission-v1"` changes admission only for new runs;
+absent metadata retains historical generation behavior and serialized identity.
+Schema/invariant failures and malformed individual rows discard only those rows.
+Valid siblings continue to the existing semantic audit, and replacement requests
+retain the original independent IDs, attempt limits, settlement and resource bounds.
+
+Supplied input preflight runs before evaluator inference. It rejects inconsistent
+data, missing groups, duplicate input identities and evaluation input/group overlap,
+with zero-based row/check/reason/path diagnostics containing no input values.
+Distinct related inputs may still share a group. Rejected generation counts survive
+prepared checkpoints and are re-emitted on resume. Runtime dev5 owns the bounded
+check grammar and serving enforcement; the compiler does not duplicate the invariant
+implementations or add generated code. Check-bearing exports require dev5, while
+existing exports without checks retain their explicit dev4 minimum reader.
+
+Validation uses loopback HTTP providers and real local SQLite accounting, including
+cached response replay, filtered invalid spans, identifier/total checks and absence
+of paid-workflow dispatch for invalid inputs. It does not establish live-provider
+generation quality or production deployment acceptance.
+
+Dev10 validation: the final wheel was installed into a separate virtualenv with
+the published PyPI runtime `0.1.1.dev5`. Module-location and file-byte assertions
+verified the tested compiler came from that wheel's own site-packages. Tests and
+scripts were copied outside the checkout; `python -I -m pytest -q tests` passed
+**487 tests in 94.61 seconds**, including real loopback HTTP/SQLite generation
+replay, prepared rejection-counter resume, the installed CLI rejection path and
+checked-artifact rejection before any provider dispatch. The validation environment
+reused third-party dependencies only. An initial environment-location check found
+same-version packages via the shared dependency directory; that unqualified test
+invocation was interrupted, and both wheels were explicitly installed locally
+before the final run.
+
+Both wheel and source distributions independently passed `scripts/verify_artifacts.py`
+in fresh environments, resolving runtime dev5 from official PyPI without a local
+runtime override. Existing request/audit goldens, the strict historical paths and
+new frozen-marker identity checks passed. Changed-file Ruff lint, 100-column format
+checks and `git diff --check` passed. No paid provider calls or production mutation
+were made. Publication and hosted reader deployment remain separate parent-owned
+steps.

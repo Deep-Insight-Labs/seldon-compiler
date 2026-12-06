@@ -22,6 +22,32 @@ evaluation examples still belong in FunctionSpec.evaluation. JSONL has the same
 before the request digest is frozen. Conflicting embedded dataset inputs are
 rejected. Resume accepts only rows identical to the frozen request.
 
+New standalone requests freeze `input_admission_policy="input-admission-v1"`.
+`validate`, `compile` and `resume` check supplied inputs against the Function input
+schema and optional `input_checks` before any provider call. Errors return
+`provided_input_invalid` with `detail.row_index` (zero-based), `check_id`, `reason`
+and declared `paths`; input values are omitted. For example:
+
+```json
+{"error":"provided_input_invalid","detail":{"row_index":2,"check_id":"source_spans","reason":"invalid_span_review_coordinates","paths":["input#/text","input#/spans"]}}
+```
+
+Declare input consistency beside the Function input schema, for example:
+
+```json
+{"input_checks":{"version":"input-checks-v1","checks":[
+  {"id":"source_spans","kind":"spans","source":"input#/text","items":"input#/spans"},
+  {"id":"candidate_ids","kind":"unique","items":"input#/candidates","key":"/id"}
+]}}
+```
+
+The runtime also supports `foreign_key`, `compare`, `length` and `decimal_total`
+checks, with optional input-only `when` predicates. Checks validate data and do not
+normalize it. Generated invalid rows are counted by check/reason in progress;
+valid siblings remain eligible and replacements use the frozen existing limits.
+Historical serialized requests without the marker keep their original admission
+behavior. Input checks themselves are enforced by the runtime before execution.
+
 `models.json` is a `compiler-models-v1` LocalConfiguration with explicit models
 and operator-controlled network policy. Credentials use environment/file
 references. No command accepts a literal API key. An unused model's unavailable

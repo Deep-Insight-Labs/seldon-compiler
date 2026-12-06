@@ -79,6 +79,13 @@ def _generation_failure(error):
 async def prepare(request, transport, state_store, *, on_event=None):
     models = transport.models
     assert_no_secrets(request.model_dump(mode="json"), models.values())
+    from .input_admission import validate_provided_inputs
+
+    validate_provided_inputs(
+        request.spec,
+        request.dataset.inputs,
+        policy=request.semantics.input_admission_policy,
+    )
     source = request.spec.model_dump(mode="json", exclude_none=True)
     if inference_required(source):
         if request.roles.evaluator is None:
@@ -114,12 +121,15 @@ async def prepare(request, transport, state_store, *, on_event=None):
         else None
     )
     task_proof = None
+    input_rejections = None
     excluded = evaluation_exclusions(spec, [])
 
     async def event(value):
-        nonlocal task_proof
+        nonlocal task_proof, input_rejections
         if "task_proof" in value:
             task_proof = dict(value["task_proof"])
+        if "input_rejections" in value:
+            input_rejections = dict(value["input_rejections"])
         if on_event is not None:
             await on_event(value)
 
@@ -129,6 +139,8 @@ async def prepare(request, transport, state_store, *, on_event=None):
     if saved is not None:
         rows, sizes = saved["rows"], saved["sizes"]
         task_proof = saved.get("task_proof")
+        if "input_rejections" in saved:
+            await event({"input_rejections": saved["input_rejections"]})
     elif request.dataset.inputs is not None:
         rows = list(request.dataset.inputs)
     else:
@@ -185,6 +197,11 @@ async def prepare(request, transport, state_store, *, on_event=None):
             required_family_count=max(1, sum(n > 0 for n in sizes)),
             generation_plan=generation_plan,
             **({"task_proof_policy": proof_policy} if proof_policy else {}),
+            **(
+                {"input_admission_policy": request.semantics.input_admission_policy}
+                if request.semantics.input_admission_policy is not None
+                else {}
+            ),
         )
         if proof_policy:
             sizes = adjust_sizes(sizes, len(rows), policy=proof_policy)
@@ -217,7 +234,12 @@ async def prepare(request, transport, state_store, *, on_event=None):
     assert_no_secrets(rows, models.values())
     await state_store.checkpoint(
         "prepared_dataset:v1:" + digest(request.model_dump(mode="json")),
-        {"rows": rows, "sizes": sizes, **({"task_proof": task_proof} if task_proof else {})},
+        {
+            "rows": rows,
+            "sizes": sizes,
+            **({"task_proof": task_proof} if task_proof else {}),
+            **({"input_rejections": input_rejections} if input_rejections is not None else {}),
+        },
     )
 
     def resolve_payload(payload, target, policy):
