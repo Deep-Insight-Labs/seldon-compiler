@@ -20,7 +20,7 @@ locks. Start from a tagged checkout:
 ```sh
 git clone https://github.com/Deep-Insight-Labs/seldon-compiler.git
 cd seldon-compiler
-git checkout compiler-v0.1.0.dev8
+git checkout compiler-v0.1.0.dev9
 python3.12 -m venv .venv
 . .venv/bin/activate
 python -m pip install '.[search]'
@@ -128,6 +128,20 @@ Received truncated answers consume their recorded usage and trigger smaller new
 batches under the existing cumulative limits. V3 replenishes settled singleton
 outliers within those same bounds. V1/v2 stop at the first singleton truncation.
 A singleton without terminal settlement evidence never qualifies for replacement.
+Fresh standalone requests also freeze `task_proof_policy="best-effort-v1"`. For
+labeled tasks with only generated final execution proofs, 80 inputs (16 without
+labeled confirmation) are a target. If the existing generation or audit limits
+leave fewer inputs, the compiler uses the nonempty audited subset and records
+`task_proof` with target, retained count, shortfall and stop reason in progress,
+prepared checkpoints and comparison reports. Labeled training, development and
+confirmation examples, isolation, paired semantic audits and quality gates remain
+unchanged. A partial proof does not imply adequate task quality. No generated row
+is padded to satisfy an input-length target. Empty evidence and fatal or uncertain
+provider/audit failures still stop compilation. Resume restores the actual frozen
+proof count without refilling it. Historical serialized requests without the
+marker retain strict counts and their original identity. Other dataset layouts
+and explicitly supplied input datasets retain their existing behavior.
+
 Sent requests without a response remain uncertain and are never replayed. Failed parallel generation reports its successful siblings before
 stopping. Requests frozen with earlier dataset versions retain their original
 payloads and audit rules; resume does not migrate a run to v6.

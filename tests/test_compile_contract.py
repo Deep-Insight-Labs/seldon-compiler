@@ -156,8 +156,10 @@ def test_generation_plan_version_preserves_historical_request_identity(function_
     )
     historical = fresh.model_dump(mode="json")
     historical["semantics"].pop("generation_plan_version")
+    assert historical["semantics"].pop("task_proof_policy") == "best-effort-v1"
     restored = CompileRequest.model_validate(historical)
     assert restored.semantics.generation_plan_version is None
+    assert restored.semantics.task_proof_policy is None
     assert canonical(restored.model_dump(mode="json")) == canonical(historical)
     assert digest(restored.model_dump(mode="json")) == digest(historical)
     assert (

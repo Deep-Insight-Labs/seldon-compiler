@@ -120,6 +120,9 @@ EVALUATION_V2_METRICS = frozenset(
 
 def optimizer_contract(row) -> str | None:
     """Return the run's frozen contract; unknown versions fail before any dispatch."""
+    from .task_proof import validate_policy
+
+    validate_policy((row.get("budgets") or {}).get("task_proof_policy"))
     reference_program_registry(row)
     value = (row.get("budgets") or {}).get("optimizer_contract_version")
     if value is None:

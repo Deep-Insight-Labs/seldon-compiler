@@ -864,6 +864,7 @@ async def _compile(request, *, provider, state_store, on_event, progress) -> Com
                 constraint_bounds=bool(semantics.constraint_bounds),
                 selection_uncertainty=bool(semantics.selection_uncertainty),
                 specialist_inclusion=True,
+                task_proof=prepared.task_proof,
             ),
             initial_development=task_mode,
             runtime_policy=runtime_policy,

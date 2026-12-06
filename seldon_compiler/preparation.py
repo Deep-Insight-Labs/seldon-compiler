@@ -38,6 +38,7 @@ class PreparedCompilation:
     contexts: dict[str, int]
     fit: ChunkFit | None
     kernel_source: dict | None = None
+    task_proof: dict | None = None
 
     @property
     def screens(self):
@@ -105,9 +106,20 @@ async def prepare(request, transport, state_store, *, on_event=None):
     ]
     if not labeled:
         sizes[0] = request.dataset.training_target
+    from .task_proof import adjust_sizes, effective_policy
+
+    proof_policy = (
+        effective_policy(request.semantics.task_proof_policy, sizes, labeled=bool(labeled))
+        if request.dataset.inputs is None
+        else None
+    )
+    task_proof = None
     excluded = evaluation_exclusions(spec, [])
 
     async def event(value):
+        nonlocal task_proof
+        if "task_proof" in value:
+            task_proof = dict(value["task_proof"])
         if on_event is not None:
             await on_event(value)
 
@@ -116,6 +128,7 @@ async def prepare(request, transport, state_store, *, on_event=None):
     )
     if saved is not None:
         rows, sizes = saved["rows"], saved["sizes"]
+        task_proof = saved.get("task_proof")
     elif request.dataset.inputs is not None:
         rows = list(request.dataset.inputs)
     else:
@@ -171,8 +184,11 @@ async def prepare(request, transport, state_store, *, on_event=None):
             minimum_total=sum(minimum) if adaptive else None,
             required_family_count=max(1, sum(n > 0 for n in sizes)),
             generation_plan=generation_plan,
+            **({"task_proof_policy": proof_policy} if proof_policy else {}),
         )
-        if adaptive:
+        if proof_policy:
+            sizes = adjust_sizes(sizes, len(rows), policy=proof_policy)
+        elif adaptive:
             if not sum(minimum) <= len(rows) <= sum(sizes):
                 raise ValueError("insufficient_evidence")
             sizes[0] -= sum(sizes) - len(rows)
@@ -181,7 +197,7 @@ async def prepare(request, transport, state_store, *, on_event=None):
             raise ValueError("insufficient_evidence")  # noqa: TRY004 - stable public error code
         validate_inputs(spec, row["input"])
     ensure_evaluation_isolation(rows, excluded, [])
-    if request.dataset.inputs is not None:
+    if request.dataset.inputs is not None or proof_policy:
         train, development, selection, calibration, final = partition(
             rows, sizes, request.seed, exact=True
         )
@@ -201,7 +217,7 @@ async def prepare(request, transport, state_store, *, on_event=None):
     assert_no_secrets(rows, models.values())
     await state_store.checkpoint(
         "prepared_dataset:v1:" + digest(request.model_dump(mode="json")),
-        {"rows": rows, "sizes": sizes},
+        {"rows": rows, "sizes": sizes, **({"task_proof": task_proof} if task_proof else {})},
     )
 
     def resolve_payload(payload, target, policy):
@@ -282,4 +298,5 @@ async def prepare(request, transport, state_store, *, on_event=None):
         primitives,
         contexts,
         fit,
+        task_proof=task_proof,
     )

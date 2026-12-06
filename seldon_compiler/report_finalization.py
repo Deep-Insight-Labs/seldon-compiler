@@ -80,6 +80,7 @@ class ReportOptions:
     best_direct_frozen: bool = False
     best_direct: str | None = None
     selection_evidence: dict | None = None
+    task_proof: dict | None = None
 
 
 @dataclass(frozen=True)
@@ -649,6 +650,8 @@ def build_alternative_reports(
                 else {}
             ),
         )
+        if options.task_proof is not None:
+            evidence["task_proof"] = dict(options.task_proof)
         if options.task_metrics:
             from .contracts import SearchPreferences
             from .search import Measurement, preference_failures

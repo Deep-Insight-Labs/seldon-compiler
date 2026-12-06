@@ -1,5 +1,24 @@
 # Changelog
 
+## 0.1.0.dev9 — best-effort generated execution proofs
+
+Labeled tasks previously failed preparation when bounded generation and semantic
+audits retained fewer than the final-only execution-proof target, even though
+independent labeled quality evidence was already available. Fresh standalone
+requests now freeze `task_proof_policy="best-effort-v1"`. Only labeled final-only
+generated proofs accept a nonempty audited subset on bounded exhaustion. All
+new siblings pass the existing audits before they can be returned. Targets, actual
+proof counts, shortfalls and stop reasons survive checkpoints and appear in
+comparison reports separately from appended labeled confirmation examples. Small
+proofs use the existing group-preserving partitioner without a five-family quota.
+
+Generation attempts, budgets, audit decisions, input isolation, labeled examples
+and quality requirements are unchanged. Zero evidence and fatal or uncertain
+provider/audit failures remain failures; no padding or fabricated inputs are added.
+Missing policy metadata preserves strict historical behavior and serialized
+identity. Hosted adapters can freeze the shared policy after compatible readers
+are deployed. Runtime remains `0.1.1.dev4`.
+
 ## 0.1.0.dev8 — bounded singleton generation replenishment
 
 A received truncated singleton previously stopped dataset generation immediately,

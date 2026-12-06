@@ -90,6 +90,7 @@ class FrozenSemantics(_Contract):
     generation_plan_version: (
         Literal["generation-plan-v1", "generation-plan-v2", "generation-plan-v3"] | None
     ) = None
+    task_proof_policy: Literal["best-effort-v1"] | None = None
     construction_version: Literal["candidate-construction-v2"] = "candidate-construction-v2"
 
     @model_serializer(mode="wrap")
@@ -97,6 +98,8 @@ class FrozenSemantics(_Contract):
         value = handler(self)
         if self.generation_plan_version is None:
             value.pop("generation_plan_version", None)
+        if self.task_proof_policy is None:
+            value.pop("task_proof_policy", None)
         return value
 
     @model_validator(mode="after")
@@ -115,7 +118,9 @@ class CompileRequest(_Contract):
     roles: ModelRoles
     dataset: DatasetOptions = Field(default_factory=DatasetOptions)
     semantics: FrozenSemantics = Field(
-        default_factory=lambda: FrozenSemantics(generation_plan_version="generation-plan-v3")
+        default_factory=lambda: FrozenSemantics(
+            generation_plan_version="generation-plan-v3", task_proof_policy="best-effort-v1"
+        )
     )
 
     @model_validator(mode="after")

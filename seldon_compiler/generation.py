@@ -393,6 +393,7 @@ async def generate_native(
     minimum_total=None,
     required_family_count=1,
     generation_plan=None,
+    task_proof_policy=None,
 ) -> list[dict]:
     """Await metered calls; at most 2x target inputs and three versioned audit rounds.
 
@@ -401,6 +402,12 @@ async def generate_native(
     metering and replay. Only terminal replaceable failures may be classified as
     transient/refusal. Unknown dispatch and cancellation must remain fatal.
     """
+    from .task_proof import summary, validate_policy
+
+    best_effort = validate_policy(task_proof_policy) is not None
+    if best_effort:
+        # Execution proof inputs must remain genuinely generated and audited.
+        length_floor = None
     seed = run_id if sampling_seed is None else sampling_seed
     rows, attempts, batch = [], 0, 0
     input_schema_rejections = 0
@@ -476,6 +483,8 @@ async def generate_native(
         return all(counts[family] >= required_family_count for family in families)
 
     async def finish_adaptive(reason):
+        if best_effort:
+            return await finish_proof(reason)
         if len(rows) < minimum_total or not coverage_ok(rows):
             raise ValueError("insufficient_evidence")
         # Keep enough representatives for each partition before trimming surplus rows.
@@ -515,6 +524,15 @@ async def generate_native(
                 }
             }
         )
+        return result
+
+    async def finish_proof(reason):
+        result = rows[:total]
+        await report(
+            {"examples": len(result), "task_proof": summary(total, len(result), stop_reason=reason)}
+        )
+        if not result:
+            raise ValueError("insufficient_evidence")
         return result
 
     for audit_round in range(3):
@@ -734,7 +752,19 @@ async def generate_native(
             # The audit below can still reject or trigger bounded replenishment.
             if (adaptive or len(rows) >= total) and stagnant_batches >= 2:
                 break
-        if len(rows) < (minimum_total if adaptive else total):
+        if (
+            best_effort
+            and audit_round > 0
+            and len(rows) == accepted_count
+            and attempts >= total * 2
+        ):
+            # No fresh siblings: these are exactly the previous audited representatives.
+            return await finish_proof("generation_limit")
+        if best_effort and not rows:
+            return await finish_proof(
+                "generation_limit" if attempts >= total * 2 else "novelty_exhausted"
+            )
+        if not best_effort and len(rows) < (minimum_total if adaptive else total):
             raise ValueError("provider_refusal" if generation_refusals else "insufficient_evidence")
         await report(
             {
@@ -776,6 +806,13 @@ async def generate_native(
                 for r in kept[len(audit_excluded) :]
                 if input_identity(r["input"]) not in excluded_ids
             ]
+            if best_effort:
+                if len(rows) >= total:
+                    return await finish_proof("target_met")
+                if attempts >= total * 2:
+                    return await finish_proof("generation_limit")
+                if stalled_rounds >= 2 or stagnant_batches >= 2:
+                    return await finish_proof("novelty_exhausted")
             if len(rows) >= total and coverage_ok(rows):
                 return await finish_adaptive("target_met")
             stalled_rounds = stalled_rounds + 1 if len(rows) <= accepted_count else 0
@@ -800,6 +837,10 @@ async def generate_native(
                 request_bytes=request_bytes,
                 pending_exceptions=pending_exceptions,
             )
+            if best_effort and (len(rows) >= total or attempts >= total * 2):
+                return await finish_proof(
+                    "target_met" if len(rows) >= total else "generation_limit"
+                )
             if len(rows) >= total:
                 return _match_length(rows, spec, length_floor)[:total]
             continue
@@ -818,8 +859,12 @@ async def generate_native(
             for r in audit_representatives(audited, audit)
             if input_identity(r["input"]) not in excluded_ids
         ]
+        if best_effort and (len(rows) >= total or attempts >= total * 2):
+            return await finish_proof("target_met" if len(rows) >= total else "generation_limit")
         if len(rows) >= total:
             return _match_length(rows, spec, length_floor)[:total]
+    if best_effort:
+        return await finish_proof("round_limit")
     if adaptive:
         return await finish_adaptive("round_limit")
     raise ValueError("insufficient_evidence")
