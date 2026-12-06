@@ -7,6 +7,7 @@ from pathlib import Path
 
 import pytest
 from inference_cases import inference_case
+
 from seldon_compiler.contracts import EvaluationFunction, digest
 from seldon_compiler.evaluator_inference import (
     BoundaryClarification,
@@ -60,6 +61,56 @@ def test_completed_source_never_resolves_or_dispatches_an_inference_model():
         asyncio.run(infer_evaluator(source, None, model="unused", resolve_model=forbidden))
         is source
     )
+
+
+@pytest.mark.parametrize("kind", ["pending", "rubric"])
+def test_new_input_policy_keeps_confirmation_facts_out_of_inference_and_restores_examples(kind):
+    source, response = inference_case(kind)
+    source["evaluation"] = EvaluationFunction.model_validate(
+        {
+            "instructions": "Evaluate the authored classification",
+            "metric": "exact_match",
+            "prediction_path": "/category",
+            "examples": [
+                {
+                    "input": {"text": "TRAINING_INPUT_SENTINEL"},
+                    "expected": "TRAINING_LABEL_SENTINEL",
+                    "role": "training",
+                    "group": "training",
+                },
+                {
+                    "input": {"text": "CONFIRMATION_INPUT_SENTINEL"},
+                    "expected": "CONFIRMATION_LABEL_SENTINEL",
+                    "role": "confirmation",
+                    "group": "confirmation",
+                },
+            ],
+        }
+    ).model_dump()
+    original = deepcopy(source)
+    for policy in (None, "input-admission-v1"):
+        transport = Transport(response)
+        result = asyncio.run(
+            infer_evaluator(
+                source,
+                transport,
+                model="explicit-model",
+                task_metrics=True,
+                **({"input_admission_policy": policy} if policy else {}),
+            )
+        )
+        serialized = json.dumps(transport.calls[0][1])
+        if policy is not None:
+            assert "CONFIRMATION_INPUT_SENTINEL" not in serialized
+            assert "CONFIRMATION_LABEL_SENTINEL" not in serialized
+            assert "TRAINING_LABEL_SENTINEL" not in serialized
+        elif kind == "rubric":
+            assert "CONFIRMATION_INPUT_SENTINEL" in serialized
+        assert (
+            EvaluationFunction.model_validate(result["evaluation"]).examples
+            == EvaluationFunction.model_validate(original["evaluation"]).examples
+        )
+        assert source == original
 
 
 def test_model_resolution_seam_is_used_for_dispatch_and_frozen_rubric():

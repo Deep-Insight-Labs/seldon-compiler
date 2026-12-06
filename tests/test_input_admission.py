@@ -21,6 +21,7 @@ from seldon_compiler.input_admission import (
     POLICY,
     InputAdmissionError,
     inspect_input,
+    summarize,
     validate_policy,
     validate_provided_inputs,
 )
@@ -169,6 +170,7 @@ def test_cli_validate_has_actionable_content_free_diagnostics(tmp_path, function
     result = json.loads(output.out)
     assert result["error"] == "provided_input_invalid"
     assert result["detail"] == {
+        "input_source": "dataset",
         "row_index": 0,
         "check_id": "references",
         "reason": "foreign_key_missing",
@@ -191,11 +193,120 @@ def test_missing_binding_without_schema_is_rejected_before_evaluator_inference(
     with pytest.raises(InputAdmissionError) as caught:
         asyncio.run(prepare(value, SimpleNamespace(models={}), SimpleNamespace()))
     assert caught.value.detail == {
+        "input_source": "dataset",
         "row_index": 0,
         "check_id": "$bindings",
         "reason": "missing_binding",
         "paths": ["input#"],
     }
+
+
+@pytest.mark.parametrize("input_policy", [None, POLICY])
+def test_known_labeled_supplied_shortfall_precedes_inference_only_for_new_policy(
+    function_spec, monkeypatch, input_policy
+):
+    from test_task_proof import labeled_request
+
+    value = labeled_request(function_spec)
+    raw = value.model_dump(mode="json")
+    raw["spec"]["evaluation_pending"] = True
+    raw["roles"]["evaluator"] = "custom"
+    raw["dataset"]["inputs"] = [{"input": {"text": "unused supplied input"}, "group": "provided"}]
+    raw["semantics"]["input_admission_policy"] = input_policy
+    value = CompileRequest.model_validate(raw)
+    callbacks = []
+
+    async def infer(*args, **kwargs):
+        callbacks.append(True)
+        raise ValueError("evaluator_reached")
+
+    monkeypatch.setattr("seldon_compiler.preparation.infer_evaluator", infer)
+    with pytest.raises(
+        ValueError, match="insufficient_evidence" if input_policy else "evaluator_reached"
+    ):
+        asyncio.run(prepare(value, SimpleNamespace(models={}), SimpleNamespace()))
+    assert callbacks == ([] if input_policy else [True])
+
+
+@pytest.mark.parametrize("bad_index", [1, 3], ids=["second-training", "confirmation"])
+def test_all_labeled_input_rows_are_validated_before_evaluator_without_exposing_labels(
+    function_spec, monkeypatch, bad_index
+):
+    spec = checked_spec(function_spec)
+    examples = [
+        {
+            "input": {**copy.deepcopy(spec.inputs), "text": f"Alice labeled {i}"},
+            "expected": {"category": "private-label-never-sent"},
+            "group": f"label-{i}",
+            "role": role,
+        }
+        for i, role in enumerate(["training", "training", "development", "confirmation"])
+    ]
+    examples[bad_index]["input"]["spans"][0]["start"] = 999
+    source = FunctionSpec.model_validate(
+        {
+            **spec.model_dump(mode="json"),
+            "evaluation_pending": True,
+            "evaluation": {
+                "instructions": "Evaluate category",
+                "metric": "exact_match",
+                "examples": examples,
+            },
+        }
+    )
+    value = request(source)
+
+    async def infer(*args, **kwargs):
+        pytest.fail("invalid labeled input or confirmation reached an evaluator provider")
+
+    monkeypatch.setattr("seldon_compiler.preparation.infer_evaluator", infer)
+    with pytest.raises(InputAdmissionError) as caught:
+        asyncio.run(prepare(value, SimpleNamespace(models={}), SimpleNamespace()))
+    assert caught.value.detail["input_source"] == "evaluation_examples"
+    assert caught.value.detail["row_index"] == bad_index
+    assert caught.value.detail["check_id"] == "geometry"
+    assert "private-label" not in json.dumps(caught.value.detail)
+
+
+def test_known_rubric_supplied_atomic_groups_fail_before_inference(function_spec, monkeypatch):
+    source = FunctionSpec.model_validate(
+        {**function_spec.model_dump(mode="json"), "evaluator": "rubric", "rubric": None}
+    )
+    rows = [
+        {"input": {"text": f"unique provided {i}"}, "group": "one-atomic-group"} for i in range(280)
+    ]
+    value = request(source, dataset={"inputs": rows})
+
+    async def infer(*args, **kwargs):
+        pytest.fail("impossible group partition reached evaluator inference")
+
+    monkeypatch.setattr("seldon_compiler.preparation.infer_evaluator", infer)
+    with pytest.raises(ValueError, match="insufficient_evidence"):
+        asyncio.run(prepare(value, SimpleNamespace(models={}), SimpleNamespace()))
+
+
+def test_unknown_inferred_layout_is_partition_checked_after_resolution(function_spec, monkeypatch):
+    source = function_spec.model_copy(update={"evaluation_pending": True})
+    value = request(
+        source, dataset={"inputs": [{"input": {"text": "unused input"}, "group": "one"}]}
+    )
+    value = value.model_copy(
+        update={"roles": value.roles.model_copy(update={"evaluator": "custom"})}
+    )
+    callbacks = []
+
+    async def infer(*args, **kwargs):
+        callbacks.append(True)
+        return {**source.model_dump(mode="json"), "evaluation_pending": False}
+
+    class Store:
+        async def checkpoint(self, *args):
+            return None
+
+    monkeypatch.setattr("seldon_compiler.preparation.infer_evaluator", infer)
+    with pytest.raises(ValueError, match="insufficient_evidence"):
+        asyncio.run(prepare(value, SimpleNamespace(models={}), Store()))
+    assert callbacks == [True]
 
 
 def test_provided_group_isolation_and_duplicate_scenario_diagnostics(function_spec):
@@ -391,7 +502,12 @@ def test_generated_rejection_counts_survive_prepared_checkpoint_and_resume(
     async def generate(spec, total, transport, report, **kwargs):
         generated_calls.append(kwargs)
         assert kwargs["input_admission_policy"] == POLICY
-        await report({"input_rejections": {"geometry:invalid_span_review_coordinates": 2}})
+        await report(
+            {
+                "generated_attempts": total + 2,
+                "input_rejections": {"geometry:invalid_span_review_coordinates": 2},
+            }
+        )
         return [
             {
                 "input": {**spec.inputs, "text": f"Alice checkpoint {i}"},
@@ -422,14 +538,109 @@ def test_generated_rejection_counts_survive_prepared_checkpoint_and_resume(
             async with LocalRunStore(
                 tmp_path / "generated-checkpoint", identity=identity, limits=value.limits
             ) as store:
-                await prepare(value, LocalTransport(provider, store), store, on_event=event)
+                prepared = await prepare(
+                    value, LocalTransport(provider, store), store, on_event=event
+                )
                 saved = await store.checkpoint("prepared_dataset:v1:" + identity)
                 assert saved["input_rejections"] == {"geometry:invalid_span_review_coordinates": 2}
-                assert events == [{"input_rejections": saved["input_rejections"]}]
+                expected = summarize(
+                    source="generated",
+                    generated_attempts=282,
+                    supplied_rows=0,
+                    retained_rows=280,
+                    rejections={"geometry:invalid_span_review_coordinates": 2},
+                )
+                assert saved["input_admission"] == prepared.input_admission == expected
+                assert events[-1] == {"input_admission": expected}
+                assert events[0]["input_rejections"] == saved["input_rejections"]
                 assert len(generated_calls) == 1
                 assert (await store.usage()).calls == 0
 
     asyncio.run(scenario())
+
+
+def test_comparison_report_and_export_sidecar_preserve_admission_summary_without_runtime_schema_change(
+    tmp_path, function_spec
+):
+    from test_artifact_export import result_for
+    from test_report_finalization import observed
+
+    from seldon_compiler.artifact_export import export_artifact
+    from seldon_compiler.report_finalization import (
+        ReportOptions,
+        build_alternative_reports,
+    )
+    from seldon_compiler.search import candidates
+
+    admission = summarize(
+        source="generated",
+        generated_attempts=82,
+        supplied_rows=0,
+        retained_rows=75,
+        rejections={"geometry:invalid_span_review_coordinates": 7},
+    )
+    _, plan = candidates(function_spec, ["custom-small"])
+    observations = observed([{"input": {"text": "a"}}])
+    reports = build_alternative_reports(
+        function_spec,
+        [plan],
+        {plan.digest: observations},
+        observations,
+        options=ReportOptions(identity="admission", input_admission=admission),
+        pins={"reference": "r", "custom-small": "c"},
+        quality_reliable=True,
+        provenance="held_out",
+    )
+    assert reports.alternatives[0]["report"]["input_admission"] == admission
+    assert reports.alternatives[0]["report"]["candidate"]["samples"] == 1
+    value = request(function_spec)
+    result = result_for(value)
+    candidate = result.alternatives[0]
+    result = result.model_copy(
+        update={
+            "alternatives": (
+                candidate.model_copy(
+                    update={"evidence": {**candidate.evidence, "input_admission": admission}}
+                ),
+            )
+        }
+    )
+    artifact = export_artifact(
+        value, result, configuration(), candidate_id="measured-1", output=tmp_path / "export"
+    )
+    sidecar = json.loads((tmp_path / "export/evidence.json").read_text())
+    assert sidecar == {
+        "version": "compiler-input-evidence-v1",
+        "candidate_id": "measured-1",
+        "input_admission": admission,
+    }
+    assert artifact.manifest.runtime_version == "0.1.1.dev4"
+    assert "input_admission" not in artifact.manifest.evidence.model_dump()
+    assert all(
+        isinstance(count, int) for count in sidecar["input_admission"]["rejections"].values()
+    )
+
+
+@pytest.mark.parametrize(
+    "change",
+    [
+        {"retained_rows": 83},
+        {"source": "supplied"},
+        {"supplied_rows": 1},
+    ],
+)
+def test_admission_summary_rejects_inconsistent_source_or_count_writers(change):
+    with pytest.raises(ValueError, match="input_admission_summary_invalid"):
+        summarize(
+            **{
+                "source": "generated",
+                "generated_attempts": 82,
+                "supplied_rows": 0,
+                "retained_rows": 75,
+                "rejections": {},
+                **change,
+            }
+        )
 
 
 def test_installed_cli_rejects_supplied_rows_before_creating_run(tmp_path, function_spec):

@@ -16,6 +16,12 @@ evaluation input/group identities are rejected; distinct related rows retain
 shared-group partitioning. Missing policy metadata preserves historical semantics
 and serialized request identities. The compiler requires runtime `0.1.1.dev5`;
 exports declare dev5 only when input checks are present and retain dev4 otherwise.
+Known supplied-data partitions are checked before rubric inference; unknown task
+layouts are rechecked after inference and before workflow calls. Final reports and
+checkpoints retain an `input_admission` count summary. Export writes an optional
+content-free `evidence.json` sidecar without changing the runtime manifest schema.
+All labeled evaluation inputs are checked locally before inference; their labels
+and inputs are excluded from the new-policy inference request and retained locally.
 
 ## 0.1.0.dev9 — best-effort generated execution proofs
 

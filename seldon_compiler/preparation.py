@@ -39,6 +39,7 @@ class PreparedCompilation:
     fit: ChunkFit | None
     kernel_source: dict | None = None
     task_proof: dict | None = None
+    input_admission: dict | None = None
 
     @property
     def screens(self):
@@ -76,28 +77,8 @@ def _generation_failure(error):
     return "fatal"
 
 
-async def prepare(request, transport, state_store, *, on_event=None):
-    models = transport.models
-    assert_no_secrets(request.model_dump(mode="json"), models.values())
-    from .input_admission import validate_provided_inputs
-
-    validate_provided_inputs(
-        request.spec,
-        request.dataset.inputs,
-        policy=request.semantics.input_admission_policy,
-    )
-    source = request.spec.model_dump(mode="json", exclude_none=True)
-    if inference_required(source):
-        if request.roles.evaluator is None:
-            raise ValueError("evaluation_model_required")
-        source = await infer_evaluator(
-            source,
-            _Calls(transport, "evaluator"),
-            model=request.roles.evaluator,
-            task_metrics=True,
-        )
-    spec = FunctionSpec.model_validate(source)
-    validate_judge(spec, request.roles)
+def _dataset_layout(request, spec):
+    """One layout calculation for preflight and resolved preparation."""
     labeled = measurement_rows(spec, request.seed, stratify=True)
     proof_rows = (80 if labeled["confirmation"] else 16) if labeled else None
     layout = dataset_layout(
@@ -113,6 +94,50 @@ async def prepare(request, transport, state_store, *, on_event=None):
     ]
     if not labeled:
         sizes[0] = request.dataset.training_target
+    return labeled, sizes
+
+
+async def prepare(request, transport, state_store, *, on_event=None):
+    models = transport.models
+    assert_no_secrets(request.model_dump(mode="json"), models.values())
+    from .input_admission import validate_evaluation_inputs, validate_provided_inputs
+
+    validate_evaluation_inputs(request.spec, policy=request.semantics.input_admission_policy)
+    validate_provided_inputs(
+        request.spec,
+        request.dataset.inputs,
+        policy=request.semantics.input_admission_policy,
+    )
+    source = request.spec.model_dump(mode="json", exclude_none=True)
+    if (
+        request.semantics.input_admission_policy is not None
+        and request.dataset.inputs is not None
+        and (
+            not source.get("evaluation_pending")
+            or (request.spec.evaluation and request.spec.evaluation.metric)
+        )
+    ):
+        # Authored metric/example roles survive evaluator inference. Reject an
+        # impossible supplied partition before paying to infer its rubric.
+        _labeled, provided_sizes = _dataset_layout(request, request.spec)
+        partition(list(request.dataset.inputs), provided_sizes, request.seed, exact=True)
+    if inference_required(source):
+        if request.roles.evaluator is None:
+            raise ValueError("evaluation_model_required")
+        source = await infer_evaluator(
+            source,
+            _Calls(transport, "evaluator"),
+            model=request.roles.evaluator,
+            task_metrics=True,
+            **(
+                {"input_admission_policy": request.semantics.input_admission_policy}
+                if request.semantics.input_admission_policy is not None
+                else {}
+            ),
+        )
+    spec = FunctionSpec.model_validate(source)
+    validate_judge(spec, request.roles)
+    labeled, sizes = _dataset_layout(request, spec)
     from .task_proof import adjust_sizes, effective_policy
 
     proof_policy = (
@@ -122,14 +147,18 @@ async def prepare(request, transport, state_store, *, on_event=None):
     )
     task_proof = None
     input_rejections = None
+    generated_attempts = 0
+    input_admission = None
     excluded = evaluation_exclusions(spec, [])
 
     async def event(value):
-        nonlocal task_proof, input_rejections
+        nonlocal task_proof, input_rejections, generated_attempts
         if "task_proof" in value:
             task_proof = dict(value["task_proof"])
         if "input_rejections" in value:
             input_rejections = dict(value["input_rejections"])
+        if "generated_attempts" in value:
+            generated_attempts = value["generated_attempts"]
         if on_event is not None:
             await on_event(value)
 
@@ -139,6 +168,7 @@ async def prepare(request, transport, state_store, *, on_event=None):
     if saved is not None:
         rows, sizes = saved["rows"], saved["sizes"]
         task_proof = saved.get("task_proof")
+        input_admission = saved.get("input_admission")
         if "input_rejections" in saved:
             await event({"input_rejections": saved["input_rejections"]})
     elif request.dataset.inputs is not None:
@@ -231,6 +261,17 @@ async def prepare(request, transport, state_store, *, on_event=None):
         final = [*final, *labeled["confirmation"]]
         if not train:
             raise ValueError("task_training_support_required")
+    if request.semantics.input_admission_policy is not None:
+        from .input_admission import summarize
+
+        input_admission = input_admission or summarize(
+            source="supplied" if request.dataset.inputs is not None else "generated",
+            generated_attempts=generated_attempts,
+            supplied_rows=len(request.dataset.inputs) if request.dataset.inputs is not None else 0,
+            retained_rows=len(rows),
+            rejections=input_rejections or {},
+        )
+        await event({"input_admission": input_admission})
     assert_no_secrets(rows, models.values())
     await state_store.checkpoint(
         "prepared_dataset:v1:" + digest(request.model_dump(mode="json")),
@@ -239,6 +280,7 @@ async def prepare(request, transport, state_store, *, on_event=None):
             "sizes": sizes,
             **({"task_proof": task_proof} if task_proof else {}),
             **({"input_rejections": input_rejections} if input_rejections is not None else {}),
+            **({"input_admission": input_admission} if input_admission is not None else {}),
         },
     )
 
@@ -321,4 +363,5 @@ async def prepare(request, transport, state_store, *, on_event=None):
         contexts,
         fit,
         task_proof=task_proof,
+        input_admission=input_admission,
     )

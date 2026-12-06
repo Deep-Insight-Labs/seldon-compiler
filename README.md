@@ -151,7 +151,9 @@ rows do not discard valid siblings; independent replacements use the existing
 generation attempt and resource limits. Progress records rejected row counts by
 check and reason, and preparation checkpoints retain those diagnostics on resume.
 
-Supplied `dataset.inputs` are checked before evaluator inference or provider calls.
+Supplied `dataset.inputs` and every labeled evaluation input are checked locally
+before evaluator inference or provider calls. Evaluation labels remain unchanged,
+and inference receives no labeled examples under the new policy.
 An invalid row reports a zero-based row index, check ID, reason and declared paths,
 without echoing its contents. Supplied inputs must have nonempty groups, must not
 repeat identical inputs, and must remain separate from evaluation inputs/groups.
@@ -159,6 +161,13 @@ Distinct related rows may share a group. Historical requests without the input
 admission marker keep their previous admission behavior. Input checks remain part
 of the exported execution contract: artifacts with checks require runtime dev5;
 artifacts without checks retain their dev4 minimum reader.
+Known supplied-data layouts are partitioned before evaluator inference, including
+whole-group assignment. If the task's layout must first be inferred, that inference
+can incur cost; the resolved dataset is still checked before workflow execution.
+The `input_admission` summary distinguishes supplied rows, generated attempt slots,
+rejections and retained inputs in checkpoints and final comparison reports. Exports
+include that content-free summary in an optional `evidence.json` sidecar, outside
+the runtime manifest; historical exports without the summary keep one manifest file.
 
 Sent requests without a response remain uncertain and are never replayed. Failed parallel generation reports its successful siblings before
 stopping. Requests frozen with earlier dataset versions retain their original

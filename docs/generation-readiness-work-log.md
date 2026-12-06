@@ -186,3 +186,41 @@ new frozen-marker identity checks passed. Changed-file Ruff lint, 100-column for
 checks and `git diff --check` passed. No paid provider calls or production mutation
 were made. Publication and hosted reader deployment remain separate parent-owned
 steps.
+
+### Complete producer preflight and durable admission evidence
+
+A follow-up boundary review found two ways invalid supplied inputs could still
+incur setup costs: a group-atomic dataset could have insufficient partition
+capacity before rubric inference, and labeled examples were outside the runtime's
+sample-input constructor check. Under the new admission policy, preparation now
+validates all labeled inputs locally and preflights known supplied-data layouts
+before inference. The same pure layout calculation remains in the post-inference
+check. Unknown inferred layouts can still incur evaluator-inference cost before
+their layout is known; they cannot reach workflow execution without partitioning.
+
+Evaluator inference under the new policy receives the authored task without
+labeled examples. The original examples, expected values and assigned roles are
+retained unchanged locally. Historical omitted-policy request payloads retain
+their previous bytes. Sentinel request-capture tests cover both pending task
+inference and rubric inference; invalid later training and confirmation inputs
+fail before any callback is invoked.
+
+Admission summaries now survive preparation/resume and reach final comparison
+reports. They distinguish generated row-attempt slots, supplied rows, rejected
+rows and retained audited inputs; semantic audit/deduplication can make those
+counts nonadditive. Summary validation enforces content-free reason keys and
+source/count consistency. Exports preserve the runtime manifest schema and add
+an optional `compiler-input-evidence-v1` sidecar containing only the candidate ID
+and admission summary. Historical exports without summary evidence retain their
+single manifest file.
+
+Follow-up validation used the candidate wheel installed alongside the published
+PyPI runtime dev5 in the same isolated proof environment, with source-byte and
+site-package location assertions. Copied-out tests and scripts passed
+`python -I -m pytest -q tests`: **499 passed in 87.21 seconds**. Focused tests
+cover partition capacity/group atomicity before inference, invalid labeled inputs
+before inference, inference request privacy, summary checkpoint/resume/reporting
+and the independent export sidecar. Fresh wheel and sdist installation probes both
+passed. Changed-file Ruff, 100-column formatting and whitespace checks passed.
+Only deterministic local/loopback providers were used; no live-provider or
+production-readiness claim follows from these checks.

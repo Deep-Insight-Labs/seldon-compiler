@@ -202,8 +202,12 @@ async def infer_evaluator(
     model: str,
     task_metrics=False,
     resolve_model: Callable[[str], str] | None = None,
+    input_admission_policy=None,
 ):
     """Only new auto drafts or explicitly requested, as-yet-unbuilt rubrics enter here."""
+    from .input_admission import validate_policy
+
+    private_examples = validate_policy(input_admission_policy) is not None
     if not inference_required(source):
         return source
 
@@ -214,6 +218,12 @@ async def infer_evaluator(
         return value
 
     inference_source = {**source, "inputs": input_shape(source.get("inputs", {}))}
+    if private_examples and isinstance(inference_source.get("evaluation"), dict):
+        # Inference needs the authored task, not labeled training/holdout facts.
+        # Keep the full original source locally for the returned configuration.
+        inference_source["evaluation"] = {
+            key: value for key, value in inference_source["evaluation"].items() if key != "examples"
+        }
     if source.get("evaluation_pending"):
         inference_source["binding_paths"] = binding_paths(
             source.get("output_schema"), source.get("inputs", {})
@@ -321,8 +331,7 @@ async def infer_evaluator(
                 "criteria": old_rubric.get(
                     "criteria",
                     [
-                        "Satisfies the original instructions, including completeness "
-                        "of required information."
+                        "Satisfies the original instructions, including completeness of required information."
                     ],
                 ),
                 "checks": old_rubric.get("checks", []),

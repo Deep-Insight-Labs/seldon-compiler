@@ -161,7 +161,12 @@ def test_preparation_checkpoint_freezes_actual_proof_not_labeled_total(
         calls.append(kwargs)
         assert total == 80 and kwargs["task_proof_policy"] == POLICY
         assert kwargs["minimum_total"] is None
-        await report({"task_proof": summary(80, count, stop_reason="generation_limit")})
+        await report(
+            {
+                "generated_attempts": total,
+                "task_proof": summary(80, count, stop_reason="generation_limit"),
+            }
+        )
         return [
             {"input": {"text": f"generated {i}"}, "family": "ordinary", "group": f"g{i}"}
             for i in range(count)

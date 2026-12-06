@@ -1,6 +1,56 @@
 """Versioned input admission shared by local and hosted compiler preparation."""
 
+import re
+
 POLICY = "input-admission-v1"
+
+
+def summarize(*, source, generated_attempts, supplied_rows, retained_rows, rejections):
+    """Count attempted row slots separately from retained, audited inputs."""
+    if not isinstance(rejections, dict) or any(
+        not isinstance(key, str)
+        or not re.fullmatch(r"(?:\$[a-z]+|[a-zA-Z][a-zA-Z0-9_]{0,63}):[a-z][a-z0-9_]{0,127}", key)
+        for key in rejections
+    ):
+        raise ValueError("input_admission_summary_invalid")
+    counts = (generated_attempts, supplied_rows, retained_rows, *rejections.values())
+    if source not in {"supplied", "generated"} or any(
+        type(value) is not int or value < 0 for value in counts
+    ):
+        raise ValueError("input_admission_summary_invalid")
+    if (
+        retained_rows > generated_attempts + supplied_rows
+        or (source == "generated" and supplied_rows != 0)
+        or (source == "supplied" and generated_attempts != 0)
+    ):
+        raise ValueError("input_admission_summary_invalid")
+    return {
+        "policy": POLICY,
+        "source": source,
+        "generated_attempts": generated_attempts,
+        "supplied_rows": supplied_rows,
+        "rejected_rows": sum(rejections.values()),
+        "retained_rows": retained_rows,
+        "rejections": dict(rejections),
+    }
+
+
+def validate_summary(value):
+    keys = {
+        "policy",
+        "source",
+        "generated_attempts",
+        "supplied_rows",
+        "rejected_rows",
+        "retained_rows",
+        "rejections",
+    }
+    if not isinstance(value, dict) or set(value) != keys:
+        raise ValueError("input_admission_summary_invalid")
+    expected = summarize(**{key: value[key] for key in keys - {"policy", "rejected_rows"}})
+    if expected != value:
+        raise ValueError("input_admission_summary_invalid")
+    return expected
 
 
 def validate_policy(value):
@@ -14,8 +64,11 @@ class InputAdmissionError(ValueError):
 
     code = "provided_input_invalid"
 
-    def __init__(self, row_index, failure):
+    def __init__(self, row_index, failure, *, input_source="dataset"):
+        if input_source not in {"dataset", "evaluation_examples"}:
+            raise ValueError("input_admission_source_invalid")
         self.detail = {
+            "input_source": input_source,
             "row_index": row_index,
             "check_id": failure["check_id"],
             "reason": failure["reason"],
@@ -48,6 +101,16 @@ def inspect_input(spec, inputs, *, policy):
         )
         return [{"check_id": "$bindings", "reason": reason, "paths": ["input#"]}]
     return []
+
+
+def validate_evaluation_inputs(spec, *, policy):
+    """Inspect all labeled inputs locally; never inspect or transmit their labels."""
+    if validate_policy(policy) is None or spec.evaluation is None:
+        return
+    for index, example in enumerate(spec.evaluation.examples):
+        failures = inspect_input(spec, example.input, policy=policy)
+        if failures:
+            raise InputAdmissionError(index, failures[0], input_source="evaluation_examples")
 
 
 def validate_provided_inputs(spec, rows, *, policy):

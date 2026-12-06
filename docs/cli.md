@@ -47,6 +47,15 @@ normalize it. Generated invalid rows are counted by check/reason in progress;
 valid siblings remain eligible and replacements use the frozen existing limits.
 Historical serialized requests without the marker keep their original admission
 behavior. Input checks themselves are enforced by the runtime before execution.
+Compilation checks every labeled evaluation input locally before inference and
+excludes labeled examples from the new-policy inference request. The original
+examples and their assigned evaluation roles remain unchanged.
+Compilation also checks supplied partition sizes and whole groups before evaluator
+inference when the source already determines the layout. A layout that requires
+evaluator inference can incur that inference cost; it is checked again before
+workflow execution. Final comparison reports retain `input_admission` counts.
+Exports optionally add `evidence.json` with the candidate ID and admission summary;
+the independent runtime continues to consume the unchanged `manifest.json` schema.
 
 `models.json` is a `compiler-models-v1` LocalConfiguration with explicit models
 and operator-controlled network policy. Credentials use environment/file

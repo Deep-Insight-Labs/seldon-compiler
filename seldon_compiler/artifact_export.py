@@ -77,7 +77,17 @@ def export_artifact(
     if not required <= models.keys():
         raise ExportError("model_not_configured")
     spec = _execution_spec(result.spec, candidate.plan, include_examples)
+    input_evidence = None
     try:
+        if candidate.evidence.get("input_admission") is not None:
+            from .input_admission import validate_summary
+
+            input_evidence = {
+                "version": "compiler-input-evidence-v1",
+                "candidate_id": candidate_id,
+                "input_admission": validate_summary(candidate.evidence["input_admission"]),
+            }
+            assert_no_secrets(input_evidence, config.models)
         requirements = {
             name: ModelRequirements(
                 protocol=models[name].protocol,
@@ -136,6 +146,8 @@ def export_artifact(
         raise ExportError("artifact_write_failed") from None
     try:
         write_json(output / "manifest.json", raw, limit=MAX_ARTIFACT_BYTES)
+        if input_evidence is not None:
+            write_json(output / "evidence.json", input_evidence, limit=32768)
         parent_fd = os.open(output.parent, os.O_RDONLY | os.O_DIRECTORY)
         try:
             os.fsync(parent_fd)

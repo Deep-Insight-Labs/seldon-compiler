@@ -20,7 +20,11 @@ from .compile_contract import (
     validate_configuration,
 )
 from .contracts import digest
-from .input_admission import InputAdmissionError, validate_provided_inputs
+from .input_admission import (
+    InputAdmissionError,
+    validate_evaluation_inputs,
+    validate_provided_inputs,
+)
 from .local_provider import LocalProvider, ProviderCallError
 from .local_state import LocalRunStore, LocalStateError
 from .run_files import (
@@ -92,6 +96,7 @@ def _load_configuration(path):
 
 
 def _validate(request, config):
+    validate_evaluation_inputs(request.spec, policy=request.semantics.input_admission_policy)
     validate_provided_inputs(
         request.spec,
         request.dataset.inputs,
@@ -199,6 +204,7 @@ async def _execute(args, request, config):
                     "count",
                     "input_rejections",
                     "input_schema_rejections",
+                    "input_admission",
                 )
                 if key in event
             }

@@ -865,6 +865,7 @@ async def _compile(request, *, provider, state_store, on_event, progress) -> Com
                 selection_uncertainty=bool(semantics.selection_uncertainty),
                 specialist_inclusion=True,
                 task_proof=prepared.task_proof,
+                input_admission=prepared.input_admission,
             ),
             initial_development=task_mode,
             runtime_policy=runtime_policy,
