@@ -12,6 +12,10 @@
 - `propagate_spans` stays out of planner registries and the proposal plan schema,
   so frozen proposal and feedback payload bytes are unchanged.
 - Export pins runtime dev6 only when the selected plan needs it.
+- Fix: local native primitives now carry `qualified_pin` (the configured model
+  revision). Without it, every local run with a native candidate and a
+  construction role failed with `KeyError` while building the proposal payload,
+  after paying for dataset generation. Found by the Phase B experiment.
 
 ## 0.1.0.dev10 — validate input consistency before execution
 

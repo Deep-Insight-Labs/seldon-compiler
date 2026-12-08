@@ -19,6 +19,30 @@ from .generation import customer_length_floor, generate_native, split_native
 from .local_provider import prepare_invocation, prepare_request
 from .qualification import ensure_evaluation_isolation, evaluation_exclusions
 from .recipes import predefined
+
+
+def candidate_primitives(candidates, models):
+    """Native primitives for configured candidate models.
+
+    ``qualified_pin`` is the operator-declared model revision: the local equivalent
+    of the hosted Terraform pin that planner registries record for each primitive.
+    Without it, any local run with a native candidate and a construction role
+    failed with ``KeyError`` while building the proposal payload.
+    """
+    return [
+        {
+            "model": key,
+            "upstream_model": models[key].upstream_model,
+            "qualified_pin": models[key].revision,
+            "kind": kind,
+            "modes": list(models[key].native_modes),
+            "answers": list(models[key].native_answers),
+            "max_levels": models[key].native_max_levels,
+        }
+        for key in candidates
+        for kind in ("choice", "extract")
+        if kind in models[key].capabilities
+    ]
 from .run_files import assert_no_secrets
 from .search import candidates
 from .task_metrics import measurement_rows, training_spec
@@ -300,19 +324,7 @@ async def prepare(request, transport, state_store, *, on_event=None):
 
     # Only explicitly configured candidate adapters enter search. Compiler roles
     # such as generation/judging still require chat models.
-    primitives = [
-        {
-            "model": key,
-            "upstream_model": models[key].upstream_model,
-            "kind": kind,
-            "modes": list(models[key].native_modes),
-            "answers": list(models[key].native_answers),
-            "max_levels": models[key].native_max_levels,
-        }
-        for key in request.roles.candidates
-        for kind in ("choice", "extract")
-        if kind in models[key].capabilities
-    ]
+    primitives = candidate_primitives(request.roles.candidates, models)
     contexts = {key: model.context_length for key, model in models.items()}
     fit = ChunkFit(
         models,

@@ -176,3 +176,26 @@ def test_decomposed_recipe_gets_a_described_decision_stage():
     question = described[0].steps[0].config["questions"]["decision"]
     assert question["descriptions"] == {"retain": "Nothing restricted.", "exclude": "Restricted.", "review": "Unclear."}
     validate_program(described[0], spec)
+
+
+def test_local_native_primitives_build_a_proposal_registry():
+    from seldon_compiler.frozen_options import SPECIALIST_FEEDBACK_ADMISSION
+    from seldon_compiler.local_models import LocalModel
+    from seldon_compiler.preparation import candidate_primitives
+
+    jev = LocalModel(
+        id="jev",
+        upstream_model="jev-1.13.0",
+        endpoint="https://api.typesafe.ai/v1/systemone",
+        protocol="system_one",
+        capabilities=("choice",),
+        native_modes=("legacy",),
+        native_answers=("choice",),
+        context_length=32768,
+        max_output_tokens=2048,
+        revision="operator-revision",
+    )
+    primitives = candidate_primitives(["jev"], {"jev": jev})
+    assert primitives[0]["qualified_pin"] == "operator-revision"
+    entries = registry(["nano"], primitives, version=SPECIALIST_FEEDBACK_ADMISSION["registry"])
+    assert any(c.get("qualified_pin") == "operator-revision" for c in entries["components"])
