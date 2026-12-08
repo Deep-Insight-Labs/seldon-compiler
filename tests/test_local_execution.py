@@ -154,3 +154,56 @@ def test_failed_pipeline_keeps_settled_subtotal_with_unpriced_sibling(tmp_path, 
                 assert failure.value.charge_upper is None
 
     asyncio.run(scenario())
+
+
+def test_waiting_for_a_concurrency_slot_does_not_consume_the_program_deadline(
+    tmp_path, function_spec, monkeypatch
+):
+    """Rows queued behind the concurrency limit must not time out before dispatch.
+
+    With concurrency 1, slow upstream answers and a short program deadline, the
+    earlier implementation started each row's 55 s deadline before the row
+    acquired a slot, so queued rows timed out with an in-flight sibling and the run
+    stopped on an unresolved attempt.
+    """
+    import seldon_compiler.local_execution as local_execution
+
+    spec = FunctionSpec.model_validate(
+        function_spec.model_dump()
+        | {"calls": [function_spec.calls[0].model_dump() | {"max_tokens": 64}]}
+    )
+    plan = Plan(
+        version="function-plan-v3",
+        steps=[Step(id="answer", op="llm", call="classify", model="custom")],
+    )
+    examples = [{"input": {"text": f"input {i}"}, "group": f"g{i}"} for i in range(3)]
+    monkeypatch.setattr(local_execution, "PROGRAM_DEADLINE_SECONDS", 1.0)
+
+    async def scenario():
+        async def handler(request):
+            await asyncio.sleep(0.6)
+            return web.json_response(response({"category": "answer"}))
+
+        async with server(handler) as endpoint:
+            target = model(endpoint)
+            provider = LocalProvider([target], policy(endpoint, allow_loopback_http=True))
+            limits = RunLimits(max_calls=8, max_output_tokens=512, max_seconds=60, max_concurrency=1)
+            async with LocalRunStore(tmp_path / "run", identity="b" * 64, limits=limits) as state:
+                batch = LocalBatch(
+                    spec, LocalTransport(provider, state), state, FrozenSemantics(), {"custom": target}
+                )
+                await batch.ensure(
+                    plan, examples, "search:1", timing=False, existing_only=False, terminal_jobs=None
+                )
+                results = await asyncio.gather(
+                    *(
+                        batch.execute(
+                            plan, e, "search:1", asyncio.Event(), score=True, terminal_jobs=None
+                        )
+                        for e in examples
+                    )
+                )
+                assert [r[0].output for r in results] == [{"category": "answer"}] * 3
+                assert (await state.usage()).unresolved_attempts == 0
+
+    asyncio.run(scenario())

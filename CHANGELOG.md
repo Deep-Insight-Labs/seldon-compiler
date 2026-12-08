@@ -20,6 +20,10 @@
   template the task's schema cannot express. A records template over a span-list
   schema raised `invalid_array_index` and was counted as "does not fit", which
   removed GLiNER from every local span task's search space.
+- Fix: a program's 55 s deadline now starts when it holds a concurrency slot.
+  Measurements launch every row at once; rows queued behind the concurrency limit
+  used to burn their deadline waiting, time out with a sibling call in flight and
+  stop the run on an unresolved attempt. Seen on every local confirmation run.
 
 ## 0.1.0.dev10 — validate input consistency before execution
 

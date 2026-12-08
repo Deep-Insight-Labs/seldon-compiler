@@ -19,6 +19,10 @@ from .local_provider import ProviderCallError, prepare_invocation
 from .local_state import LocalStateError
 
 
+# The interpreter's whole-program deadline (hosted serving parity).
+PROGRAM_DEADLINE_SECONDS = 55
+
+
 class LocalAggregates:
     def __init__(self, state):
         self.state = state
@@ -43,6 +47,9 @@ class LocalBatch:
         )
         self.models = {key: model.model_copy(deep=True) for key, model in models.items()}
         self._slots = asyncio.Semaphore(state.limits.max_concurrency)
+        # At most max_concurrency programs run at once, so a program's deadline
+        # measures its own execution, not time spent queued behind other rows.
+        self._programs = asyncio.Semaphore(state.limits.max_concurrency)
         self._existing_only = {}
         self._identity = digest(
             {
@@ -71,6 +78,10 @@ class LocalBatch:
             return replace(Execution(**value), timing_available=False), cached["cost"]
         if capacity_stop.is_set() or self._existing_only.get((plan.digest, phase)):
             return None
+        async with self._programs:
+            return await self._execute_admitted(key, plan, example)
+
+    async def _execute_admitted(self, key, plan, example):
         receipts, occurrences = [], Counter()
         remaining = (await self.state.available(self.pool)).seconds
         if remaining <= 0:
@@ -123,7 +134,7 @@ class LocalBatch:
                 self.spec,
                 example["input"],
                 provider,
-                timeout=min(55, remaining),
+                timeout=min(PROGRAM_DEADLINE_SECONDS, remaining),
                 contract=self.semantics.optimizer_contract_version,
                 conditional=self.semantics.conditional_workflows_enabled,
                 instruction_envelope=self.semantics.instruction_envelope,
