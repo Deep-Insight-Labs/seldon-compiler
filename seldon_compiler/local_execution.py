@@ -19,6 +19,8 @@ from .local_provider import ProviderCallError, prepare_invocation
 from .local_state import LocalStateError
 
 
+# Pre-dispatch refusals that describe the candidate, not the run or its budget.
+CANDIDATE_REFUSALS = frozenset({"request_invalid", "token_limit"})
 # The interpreter's whole-program deadline (hosted serving parity).
 PROGRAM_DEADLINE_SECONDS = 55
 
@@ -93,9 +95,18 @@ class LocalBatch:
             if model is None:
                 raise ProviderCallError("model_not_configured", dispatched=False)
             if model.protocol != "openai-chat-completions":
-                _, bounded, _ = prepare_invocation(
-                    model, {MARKER: self.spec.output_token_policy, **payload}
-                )
+                try:
+                    _, bounded, _ = prepare_invocation(
+                        model, {MARKER: self.spec.output_token_policy, **payload}
+                    )
+                except ProviderCallError as exc:
+                    if exc.dispatched is not False or exc.code not in CANDIDATE_REFUSALS:
+                        raise
+                    # The native model cannot express this row (e.g. empty text or
+                    # a schema it cannot represent). Nothing was sent: this is a
+                    # candidate failure with fallback, as in hosted serving, not
+                    # a reason to stop the whole run.
+                    raise ValueError(exc.code) from None
             else:
                 bounded, _, _ = resolve(
                     payload,

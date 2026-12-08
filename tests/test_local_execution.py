@@ -207,3 +207,57 @@ def test_waiting_for_a_concurrency_slot_does_not_consume_the_program_deadline(
                 assert (await state.usage()).unresolved_attempts == 0
 
     asyncio.run(scenario())
+
+
+def test_request_the_candidate_cannot_express_fails_that_row_without_dispatch(
+    tmp_path, function_spec
+):
+    """A pre-dispatch refusal is a candidate failure (hosted fallback parity), not a run stop."""
+    from seldon_compiler.assessment import ExecutionFailure as Failure
+    from seldon_compiler.local_models import LocalModel
+
+    gliner = LocalModel(
+        id="gliner",
+        upstream_model="fastino/gliner2.5-multi-v1",
+        endpoint="https://api.fastino.ai/v1/chat/completions",
+        protocol="fastino_gliner",
+        capabilities=("extract",),
+        native_modes=("legacy", "spans"),
+        context_length=4096,
+        max_output_tokens=4096,
+        revision="operator-revision",
+    )
+    spec = FunctionSpec.model_validate(
+        function_spec.model_dump()
+        | {"calls": [function_spec.calls[0].model_dump() | {"max_tokens": 64}]}
+    )
+    plan = Plan(
+        version="function-plan-v3",
+        steps=[
+            Step(
+                id="answer",
+                op="extract",
+                model="gliner",
+                call="classify",
+                inputs=["input#/text"],
+                config={"mode": "spans", "labels": {"person": "person"}},
+            )
+        ],
+    )
+    example = {"input": {"text": "   "}, "group": "g"}
+
+    async def scenario():
+        limits = RunLimits(max_calls=4, max_output_tokens=256, max_seconds=60, max_concurrency=1)
+        provider = LocalProvider([gliner], policy("https://api.fastino.ai"))
+        async with LocalRunStore(tmp_path / "run", identity="c" * 64, limits=limits) as state:
+            batch = LocalBatch(
+                spec, LocalTransport(provider, state), state, FrozenSemantics(), {"gliner": gliner}
+            )
+            with pytest.raises(Failure):
+                await batch.execute(
+                    plan, example, "search:1", asyncio.Event(), score=True, terminal_jobs=None
+                )
+            usage = await state.usage()
+            assert usage.calls == 0 and usage.unresolved_attempts == 0
+
+    asyncio.run(scenario())

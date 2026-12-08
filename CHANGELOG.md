@@ -24,6 +24,10 @@
   Measurements launch every row at once; rows queued behind the concurrency limit
   used to burn their deadline waiting, time out with a sibling call in flight and
   stop the run on an unresolved attempt. Seen on every local confirmation run.
+- Fix: a native request the candidate cannot express (`request_invalid` or
+  `token_limit` before dispatch, e.g. empty text or a records chunk over a span
+  schema) is now a failure of that candidate row with fallback, as in hosted
+  serving. It previously propagated as a terminal error and stopped the run.
 
 ## 0.1.0.dev10 — validate input consistency before execution
 
