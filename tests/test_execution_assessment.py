@@ -4,12 +4,16 @@ import asyncio
 from types import SimpleNamespace
 
 import pytest
-from seldon_compiler.assessment import ExecutionFailure, cause_code, failure_details
-from seldon_compiler.contracts import EvaluationFunction
-from seldon_compiler.execution_assessment import assess_execution, execution_cost_evidence
 from seldon_runtime.deadline import AdmissionFailure
 from seldon_runtime.executor import Execution
 from seldon_runtime.provider_error import ProviderError
+
+from seldon_compiler.assessment import ExecutionFailure, cause_code, failure_details
+from seldon_compiler.contracts import EvaluationFunction
+from seldon_compiler.execution_assessment import (
+    assess_execution,
+    execution_cost_evidence,
+)
 
 
 @pytest.fixture
@@ -21,7 +25,9 @@ def labeled_case():
     async def forbidden(*args):
         raise AssertionError("labeled assessment called judge")
 
-    return SimpleNamespace(spec=SimpleNamespace(evaluation=evaluation), score_result=forbidden), {
+    return SimpleNamespace(
+        spec=SimpleNamespace(evaluation=evaluation), score_result=forbidden
+    ), {
         "task_metrics": True,
         "example": {
             "input": {"text": "case"},
@@ -41,14 +47,18 @@ def test_labeled_verdict_keeps_frozen_metric_semantics_without_judge(
 ):
     scorer, payload = labeled_case
     result = asyncio.run(
-        assess_execution(scorer, Execution(3.4, 1, 7), None, {**payload, "semantics": semantics})
+        assess_execution(
+            scorer, Execution(3.4, 1, 7), None, {**payload, "semantics": semantics}
+        )
     )
     assert result["score"] == expected
     assert result["cost"] is None and result["judge_costs"] == []
     assert result["assessment_error"] is None
 
 
-def test_explicit_verdict_adapter_is_only_called_for_supported_labeled_semantics(labeled_case):
+def test_explicit_verdict_adapter_is_only_called_for_supported_labeled_semantics(
+    labeled_case,
+):
     scorer, payload = labeled_case
     calls = []
 
@@ -96,7 +106,9 @@ def test_report_judge_failure_keeps_execution_and_cost_unknown(error, code):
     )
     execution = Execution({"answer": "retained"}, 1, 10, fallback_used=True)
     payload = {"example": {"input": {}}, "reference": False, "expected": None}
-    result = asyncio.run(assess_execution(scorer, execution, None, payload, report_mode=True))
+    result = asyncio.run(
+        assess_execution(scorer, execution, None, payload, report_mode=True)
+    )
     assert result["outcome"] == "answered" and result["score"] is None
     assert result["execution"]["output"] == execution.output
     assert result["execution"]["fallback_used"] is True
@@ -128,7 +140,11 @@ def test_attempt_accounting_never_turns_unknown_exposure_into_observed_money():
         {},
         1,
         10,
-        attempt_accounting={"known_usd": 0.5, "unknown_upper_usd": 0.2, "complete": False},
+        attempt_accounting={
+            "known_usd": 0.5,
+            "unknown_upper_usd": 0.2,
+            "complete": False,
+        },
     )
     assert execution_cost_evidence(execution, 0.7) == {
         "cost": None,
@@ -146,7 +162,9 @@ def test_failure_classifier_retains_stable_codes_and_sanitizes_private_message()
         "cause_code": "ValueError",
     }
     assert cause_code(ExecutionFailure("failed", "execution_failed")) is None
-    error = ProviderError(403, "upstream_error", "safe", category="access", upstream_status=403)
+    error = ProviderError(
+        403, "upstream_error", "safe", category="access", upstream_status=403
+    )
     assert failure_details(error)["code"] == "provider_access"
     assert failure_details(error)["accounting_state"] == "unknown"
 
@@ -165,7 +183,9 @@ def test_explicit_local_terminal_errors_cannot_become_unresolved_judgments(error
     async def score_result(*args):
         raise error
 
-    scorer = SimpleNamespace(independent=True, score_result=score_result, costs=[], latencies=[])
+    scorer = SimpleNamespace(
+        independent=True, score_result=score_result, costs=[], latencies=[]
+    )
     with pytest.raises(type(error)):
         asyncio.run(
             assess_execution(
@@ -177,3 +197,47 @@ def test_explicit_local_terminal_errors_cannot_become_unresolved_judgments(error
                 terminal_exceptions=(LocalStateError, ProviderCallError),
             )
         )
+
+
+@pytest.mark.parametrize(
+    "evidence,certainty,accounting",
+    [
+        # A read timeout after the request was written: the provider may bill it.
+        (
+            {
+                "attempts": [{"code": "read_timeout", "transmission": "sent"}],
+                "transmission": "sent",
+                "no_send_proof": False,
+            },
+            "dispatched",
+            "unknown",
+        ),
+        # Proven unsent (connect timeout before any byte): safe to release.
+        (
+            {"attempts": [{"code": "connect_timeout"}], "no_send_proof": True},
+            "not_dispatched",
+            "not_dispatched",
+        ),
+        # No proof either way stays unknown, never not_dispatched.
+        (
+            {"attempts": [{"code": "connect_error"}], "no_send_proof": False},
+            "unknown",
+            "unknown",
+        ),
+    ],
+)
+def test_sent_timeouts_are_never_accounted_as_not_dispatched(
+    evidence, certainty, accounting
+):
+    # Duplicate-audit follow-up (FINDINGS): a sent timeout was once reported as
+    # not_dispatched. Review gap closure E11 pins the corrected classification.
+    error = ProviderError(
+        504,
+        "upstream_timeout",
+        "safe",
+        category="unavailable",
+        transport_evidence=evidence,
+    )
+    details = failure_details(error)
+    assert details["dispatch_certainty"] == certainty
+    assert details["accounting_state"] == accounting

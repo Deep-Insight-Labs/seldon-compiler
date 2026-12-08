@@ -1,5 +1,13 @@
 # Changelog
 
+## Unreleased
+
+- `scripts/release_metadata.py --require-on-main` refuses a release revision that
+  `origin/main` does not contain; the release procedure in `docs/cli.md` uses it.
+  Published versions are immutable, and `seldon-runtime` dev4/dev5 were
+  published from a feature branch.
+- Test that a sent timeout is accounted `unknown`, never `not_dispatched`.
+
 ## 0.1.0.dev10 — validate input consistency before execution
 
 Schema-valid synthetic inputs could contain inconsistent span coordinates,

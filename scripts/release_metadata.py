@@ -11,6 +11,7 @@ import argparse
 import hashlib
 import json
 import re
+import subprocess
 import tarfile
 import zipfile
 from email.parser import BytesParser
@@ -22,6 +23,26 @@ REPOSITORY = "https://github.com/Deep-Insight-Labs/seldon-compiler"
 def _revision(value):
     if not re.fullmatch(r"[0-9a-f]{40}", value):
         raise ValueError("exact_source_revision_required")
+
+
+def require_on_main(
+    revision: str, *, repository: Path = Path("."), main: str = "origin/main"
+):
+    """Refuse a release revision that ``main`` does not contain.
+
+    Published versions are immutable; a release cut from a feature branch leaves
+    main without the code consumers pin. CI builds pull requests, so the check is
+    opt-in (``--require-on-main``) and part of the release procedure.
+    """
+    _revision(revision)
+    result = subprocess.run(
+        ["git", "merge-base", "--is-ancestor", revision, main],
+        cwd=repository,
+        capture_output=True,
+        check=False,
+    )
+    if result.returncode != 0:
+        raise ValueError("release_revision_not_on_main")
 
 
 def sanitize_sbom(path: Path):
@@ -50,9 +71,9 @@ def sanitize_sbom(path: Path):
 def _identity(data):
     metadata = BytesParser().parsebytes(data)
     version = metadata.get("Version", "")
-    if metadata.get("Name", "").replace("_", "-") != "seldon-compiler" or not re.fullmatch(
-        r"[a-zA-Z0-9.+_-]+", version
-    ):
+    if metadata.get("Name", "").replace(
+        "_", "-"
+    ) != "seldon-compiler" or not re.fullmatch(r"[a-zA-Z0-9.+_-]+", version):
         raise ValueError("compiler_distribution_required")
     pins = [
         re.fullmatch(r"seldon-runtime\s*==\s*([a-zA-Z0-9.+_-]+)", requirement)
@@ -70,7 +91,9 @@ def provenance(directory: Path, revision: str):
     if len(wheels) != 1 or len(sources) != 1:
         raise ValueError("one_wheel_and_sdist_required")
     with zipfile.ZipFile(wheels[0]) as wheel:
-        names = [name for name in wheel.namelist() if name.endswith(".dist-info/METADATA")]
+        names = [
+            name for name in wheel.namelist() if name.endswith(".dist-info/METADATA")
+        ]
         if len(names) != 1:
             raise ValueError("compiler_metadata_required")
         identity = _identity(wheel.read(names[0]))
@@ -95,7 +118,10 @@ def provenance(directory: Path, revision: str):
         *inventory.get("components", []),
         inventory.get("metadata", {}).get("component", {}),
     ]
-    installed = {item.get("name", "").replace("_", "-"): item.get("version") for item in components}
+    installed = {
+        item.get("name", "").replace("_", "-"): item.get("version")
+        for item in components
+    }
     if (installed.get("seldon-compiler"), installed.get("seldon-runtime")) != identity:
         raise ValueError("sbom_identity_mismatch")
     artifacts = []
@@ -125,8 +151,15 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--dist", type=Path, default=Path("dist"))
     parser.add_argument("--revision", required=True)
+    parser.add_argument(
+        "--require-on-main",
+        action="store_true",
+        help="refuse a revision that origin/main does not contain (release builds)",
+    )
     args = parser.parse_args()
     _revision(args.revision)
+    if args.require_on_main:
+        require_on_main(args.revision)
     sanitize_sbom(args.dist / "sbom.cdx.json")
     value = provenance(args.dist, args.revision)
     (args.dist / "provenance.json").write_text(json.dumps(value, indent=2) + "\n")
