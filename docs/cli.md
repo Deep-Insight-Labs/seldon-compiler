@@ -193,8 +193,13 @@ cyclonedx-py environment /path/to/fresh/environment/bin/python \
   --pyproject pyproject.toml --mc-type library --short-PURLs \
   --gather-license-texts --output-reproducible --output-format JSON \
   --output-file dist/sbom.cdx.json
-python scripts/release_metadata.py --dist dist --revision <exact-public-commit-sha>
+python scripts/release_metadata.py --dist dist --revision <exact-public-commit-sha> \
+  --require-on-main
 ```
+
+A release revision must already be on `main`: published versions are immutable,
+and `--require-on-main` refuses any other commit. Fetch `origin/main` first.
+CI omits the flag because it also builds pull requests.
 
 Provenance records the compiler version, exact runtime dependency pin, public
 source revision, and SHA-256 hashes of the archives and SBOM. It is **unsigned
