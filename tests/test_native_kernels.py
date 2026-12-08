@@ -150,3 +150,29 @@ def test_planner_registries_never_advertise_native_kernels():
     for version in (None, "semantic-components-v5", "semantic-components-v7"):
         ops = {c["operator"] for c in registry([], [], version=version)["components"]}
         assert "propagate_spans" not in ops
+
+
+def test_decomposed_recipe_gets_a_described_decision_stage():
+    system = "Policy " + json.dumps({"retain": "Nothing restricted.", "review": "Unclear.", "exclude": "Restricted."})
+    spec = FunctionSpec.model_validate(
+        {
+            **_choice_spec(system).model_dump(mode="json"),
+            "output_schema": {
+                "type": "object",
+                "properties": {
+                    "decision": {"type": "string", "enum": ["retain", "exclude", "review"]},
+                    "evidence": {"type": "string"},
+                },
+                "required": ["decision", "evidence"],
+                "additionalProperties": False,
+            },
+        }
+    )
+    primitives = [{"kind": "choice", "model": "jev", "answers": ["choice"]}]
+    off = predefined(spec, ["nano"], primitives)
+    on = predefined(spec, ["nano"], primitives, native_kernels="native-kernels-v1")
+    described = [p for p in on if p not in off]
+    assert len(described) == 1 and len(described[0].steps) == 3
+    question = described[0].steps[0].config["questions"]["decision"]
+    assert question["descriptions"] == {"retain": "Nothing restricted.", "exclude": "Restricted.", "review": "Unclear."}
+    validate_program(described[0], spec)

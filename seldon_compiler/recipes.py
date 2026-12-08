@@ -698,7 +698,7 @@ def predefined(
                 spec, models, primitives, contract=span_contract, native_kernels=native_kernels
             )
         )
-        plans.extend(decomposed_recipes(spec, models, primitives))
+        plans.extend(decomposed_recipes(spec, models, primitives, native_kernels=native_kernels))
     if chunking:
         plans.extend(
             chunked_recipes(

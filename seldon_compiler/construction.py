@@ -25,7 +25,7 @@ def subset(schema, fields):
     }
 
 
-def decomposed_recipes(spec, models, primitives):
+def decomposed_recipes(spec, models, primitives, *, native_kernels=None):
     if len(spec.calls) != 1:
         return []
     properties = closed_properties(spec.output_schema)
@@ -45,11 +45,21 @@ def decomposed_recipes(spec, models, primitives):
     rest = [k for k in properties if k not in decisions]
     if not decisions or not rest or len(properties) > 16:
         return []
+    variants = [decisions]
+    if native_kernels:
+        # native-kernels-v1: the same decision stage with option descriptions.
+        found = option_descriptions(
+            [m.model_dump() for m in spec.calls[0].messages], subset(spec.output_schema, decisions)
+        )
+        if found:
+            variants.append(
+                {k: {**q, "descriptions": found[k]} if k in found else q for k, q in decisions.items()}
+            )
     plans = []
     for primitive in primitives:
         if primitive["kind"] != "choice":
             continue
-        for model in models[:2]:
+        for model, questions in [(m, q) for q in variants for m in models[:2]]:
             plans.append(
                 Plan(
                     version="function-plan-v3",
@@ -60,7 +70,7 @@ def decomposed_recipes(spec, models, primitives):
                             op="choice",
                             model=primitive["model"],
                             call=spec.calls[0].id,
-                            config={"questions": decisions},
+                            config={"questions": questions},
                             output_binding="stage",
                             instruction_mode="append_instruction",
                             prompt="For this intermediate stage answer only the declared "
