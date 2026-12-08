@@ -16,6 +16,10 @@
   revision). Without it, every local run with a native candidate and a
   construction role failed with `KeyError` while building the proposal payload,
   after paying for dataset generation. Found by the Phase B experiment.
+- Fix: chunk-fit admission no longer drops a native model because of a chunk
+  template the task's schema cannot express. A records template over a span-list
+  schema raised `invalid_array_index` and was counted as "does not fit", which
+  removed GLiNER from every local span task's search space.
 
 ## 0.1.0.dev10 — validate input consistency before execution
 

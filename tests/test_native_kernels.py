@@ -199,3 +199,35 @@ def test_local_native_primitives_build_a_proposal_registry():
     assert primitives[0]["qualified_pin"] == "operator-revision"
     entries = registry(["nano"], primitives, version=SPECIALIST_FEEDBACK_ADMISSION["registry"])
     assert any(c.get("qualified_pin") == "operator-revision" for c in entries["components"])
+
+
+def test_chunk_fit_ignores_templates_the_schema_cannot_express():
+    """A records template for a span schema is inapplicable, not evidence of overflow."""
+    from seldon_compiler.context_fit import ChunkFit, corpus_rows
+    from seldon_compiler.local_models import LocalModel
+    from seldon_compiler.local_provider import prepare_invocation
+    from seldon_runtime.output_budget import MARKER
+
+    gliner = LocalModel(
+        id="custom-extract",
+        upstream_model="fastino/gliner2.5-multi-v1",
+        endpoint="https://api.fastino.ai/v1/chat/completions",
+        protocol="fastino_gliner",
+        capabilities=("extract",),
+        native_modes=("legacy", "spans", "records"),
+        context_length=4096,
+        max_output_tokens=4096,
+        revision="operator-revision",
+    )
+
+    def resolve_payload(payload, target, policy):
+        _, bounded, limit = prepare_invocation(target, {MARKER: policy, **payload})
+        return bounded, 0, limit
+
+    case = recipe_case("spans")
+    spec = FunctionSpec.model_validate(
+        {**case["spec"].model_dump(mode="json"), "output_token_policy": "bounded_8192"}
+    )
+    fit = ChunkFit({"custom-extract": gliner}, "bounded_8192", corpus_rows(spec), resolve_payload=resolve_payload)
+    primitives = [{"kind": "extract", "model": "custom-extract", "modes": ["spans", "records"]}]
+    assert fit.admissible_primitives(spec, primitives) == primitives
