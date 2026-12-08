@@ -171,6 +171,23 @@ class LocalTransport:
                     operation_id=operation_id,
                 )
         except ProviderCallError as exc:
+            policy = self._frozen.network.received_error_policy
+            if policy == "fail_row" and exc.dispatched and exc.upstream_status is not None:
+                # A received error response: the outcome is known, the charge is
+                # not. Complete it as a failed receipt held at its full bound so it
+                # is never resent and its row fails, instead of stopping the run.
+                logger.warning(
+                    "local_provider_failed",
+                    extra=context | {"operation": "local_provider_failed", "error_type": exc.code},
+                )
+                response = ProviderResponse(None, None, None, 0.0, error=exc.code)
+                await self._state.complete(
+                    operation_id,
+                    output={"response": asdict(response), "cost_usd": None},
+                    output_tokens=None,
+                    cost_usd=None,
+                )
+                return InvocationReceipt(response, None, replayed=False, cost_bound_usd=bound)
             settle = self._state.not_sent if exc.dispatched is False else self._state.mark_uncertain
             await _settle(settle(operation_id))
             logger.warning(
@@ -209,6 +226,7 @@ class LocalTransport:
                 },
                 output_tokens=response.output_tokens,
                 cost_usd=cost,
+                allow_overrun=self._frozen.network.usage_overrun_policy == "record",
             )
         except BaseException:
             # A failed receipt write is not a free or completed request. The store

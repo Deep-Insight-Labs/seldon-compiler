@@ -33,6 +33,14 @@
   by hash, so the one with span F1 0.97 beat the one with 1.0. This changes
   selection for new and resumed runs alike; a release should freeze it behind a
   new selection-contract version.
+- Add opt-in local failure policies in `network` (defaults unchanged and omitted
+  from configuration identity): `received_error_policy: "fail_row"` completes a
+  received non-200 as a failed receipt held at its full cost bound, so that row
+  fails without a resend instead of stopping the run; `usage_overrun_policy:
+  "record"` records a usage overrun's actual charge and continues under the same
+  cost cap; `connect_retries` (0-3) retries only connections that never reached
+  the provider. Shared gateways return intermittent 502s and small token
+  overruns that otherwise stop every long local compilation.
 
 ## 0.1.0.dev10 — validate input consistency before execution
 

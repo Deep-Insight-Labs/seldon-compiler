@@ -595,7 +595,7 @@ class LocalRunStore:
 
         await self._call(not_sent)
 
-    async def complete(self, operation_id, *, output, output_tokens, cost_usd):
+    async def complete(self, operation_id, *, output, output_tokens, cost_usd, allow_overrun=False):
         if output_tokens is not None and (type(output_tokens) is not int or output_tokens < 0):
             raise LocalStateError("invalid_usage")
         cost = _money(cost_usd)
@@ -625,6 +625,10 @@ class LocalRunStore:
                 "WHERE operation_id=?",
                 (encoded, output_tokens, str(cost) if cost is not None else None, operation_id),
             )
+            if breach and allow_overrun:
+                # The actual charge is recorded above and counts against every
+                # later admission; only the run stop is waived (opt-in policy).
+                return False
             if breach:
                 self._db.execute(
                     "UPDATE run SET stop_reason='usage_bound_exceeded' WHERE singleton=1"

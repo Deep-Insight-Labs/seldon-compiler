@@ -429,6 +429,9 @@ def _decode_native(data, model, payload, secret):
     raise ProviderCallError(code, dispatched=True)
 
 
+CONNECT_RETRY_SECONDS = 2.0
+
+
 class LocalProvider:
     def __init__(self, models: list[LocalModel], network: NetworkPolicy):
         configured = [LocalModel.model_validate(item.model_dump()) for item in models]
@@ -438,6 +441,24 @@ class LocalProvider:
         self.network = NetworkPolicy.model_validate(network.model_dump())
 
     async def invoke(
+        self, model_id: str, payload: dict, *, role: str, operation_id: str
+    ) -> ProviderResponse:
+        """``connect_retries`` retries only a connection that never reached the
+        provider (no request bytes sent), so a retry cannot duplicate a charge."""
+        attempt = 0
+        while True:
+            try:
+                return await self._invoke_once(
+                    model_id, payload, role=role, operation_id=operation_id
+                )
+            except ProviderCallError as exc:
+                retryable = exc.code == "provider_connection_failed" and exc.dispatched is False
+                if not retryable or attempt >= self.network.connect_retries:
+                    raise
+                attempt += 1
+                await asyncio.sleep(CONNECT_RETRY_SECONDS * attempt)
+
+    async def _invoke_once(
         self, model_id: str, payload: dict, *, role: str, operation_id: str
     ) -> ProviderResponse:
         if (
