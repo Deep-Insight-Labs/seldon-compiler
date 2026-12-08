@@ -231,3 +231,28 @@ def test_chunk_fit_ignores_templates_the_schema_cannot_express():
     fit = ChunkFit({"custom-extract": gliner}, "bounded_8192", corpus_rows(spec), resolve_payload=resolve_payload)
     primitives = [{"kind": "extract", "model": "custom-extract", "modes": ["spans", "records"]}]
     assert fit.admissible_primitives(spec, primitives) == primitives
+
+
+def test_equal_cost_candidates_rank_by_measured_quality():
+    """Cost objective: a tie on cost and latency must not fall through to the digest.
+
+    Phase B: two GLiNER programs cost the same per request; the one with span F1
+    1.0 lost to one with 0.97 because ``"365e" < "4733"``.
+    """
+    from seldon_compiler.contracts import Policy
+    from seldon_compiler.search import Measurement, objective_rank
+
+    # Real p95 latencies differ by noise (5.7 s vs 6.1 s here), so quality must
+    # precede latency for the cost objective.
+    weaker = Measurement("365e", 0.97, 0.000002, 5000.0, 34, 16)
+    stronger = Measurement("4733", 1.0, 0.000002, 6100.0, 34, 16)
+    policy = Policy(objective="cost")
+    assert sorted([weaker, stronger], key=lambda r: objective_rank(r, policy))[0] is stronger
+    # Cost still decides first; quality only breaks ties.
+    cheaper = Measurement("ffff", 0.5, 0.000001, 5000.0, 34, 16)
+    assert sorted([stronger, cheaper], key=lambda r: objective_rank(r, policy))[0] is cheaper
+    latency = Policy(objective="latency")
+    faster = Measurement("aaaa", 0.9, 0.000002, 4000.0, 34, 16)
+    assert sorted([stronger, faster], key=lambda r: objective_rank(r, latency))[0] is faster
+    better = Measurement("zzzz", 0.97, 0.000002, 4000.0, 34, 16)
+    assert sorted([better, faster], key=lambda r: objective_rank(r, latency))[0] is better

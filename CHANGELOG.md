@@ -28,6 +28,11 @@
   `token_limit` before dispatch, e.g. empty text or a records chunk over a span
   schema) is now a failure of that candidate row with fallback, as in hosted
   serving. It previously propagated as a terminal error and stopped the run.
+- Fix: under the cost (or latency) objective, measured quality now breaks ties
+  before latency and the digest. Two GLiNER programs with equal cost were ranked
+  by hash, so the one with span F1 0.97 beat the one with 1.0. This changes
+  selection for new and resumed runs alike; a release should freeze it behind a
+  new selection-contract version.
 
 ## 0.1.0.dev10 — validate input consistency before execution
 

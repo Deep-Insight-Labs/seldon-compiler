@@ -275,7 +275,13 @@ def objective_rank(row, policy):
             row.quality if row.quality is not None and math.isfinite(row.quality) else -float("inf")
         )
         return (-quality, cost, latency, row.key)
-    return (cost, latency, row.key) if policy.objective == "cost" else (latency, cost, row.key)
+    # Measured quality breaks ties on the objective before noisy latency or the
+    # digest does: equal-cost programs used to be ordered by their hash.
+    measured = row.quality is not None and math.isfinite(row.quality)
+    quality = -row.quality if measured else float("inf")
+    if policy.objective == "cost":
+        return (cost, quality, latency, row.key)
+    return (latency, cost, quality, row.key)
 
 
 def meets_slo(row: Measurement, reference: Measurement, policy: Policy) -> bool:
