@@ -348,8 +348,12 @@ def predefined(
     null_policy=False,
     span_contract=None,
     fit=None,
+    native_kernels=None,
 ):
     """``span_contract`` is the run's frozen span-recipe contract (``optimizer.span_recipes``).
+
+    ``native_kernels="native-kernels-v1"`` adds propagation twins of native span
+    programs and a described-option choice program; ``None`` keeps the recorded list.
 
     ``fit`` is the run's ``context_fit.ChunkFit`` when it froze chunk fit; native
     models that cannot fit even a minimal chunk request are left out entirely.
@@ -602,6 +606,31 @@ def predefined(
                 )
             )
             plans.extend(answer_type_plans(primitive, call, properties, questions))
+            if native_kernels:
+                from .construction import option_descriptions
+
+                found = option_descriptions(
+                    [m.model_dump() for m in call.messages], spec.output_schema
+                )
+                if found:
+                    described = {
+                        k: {**q, "descriptions": found[k]} if k in found else q
+                        for k, q in questions.items()
+                    }
+                    plans.append(
+                        Plan(
+                            steps=[
+                                Step(
+                                    id="answer",
+                                    op="choice",
+                                    model=primitive["model"],
+                                    call=call.id,
+                                    config={"questions": described},
+                                )
+                            ],
+                            fallback=True,
+                        )
+                    )
             if chunking and sources:
                 plans.append(
                     Plan(
@@ -664,7 +693,11 @@ def predefined(
     if extended:
         from .construction import decomposed_recipes, span_recipes
 
-        plans.extend(span_recipes(spec, models, primitives, contract=span_contract))
+        plans.extend(
+            span_recipes(
+                spec, models, primitives, contract=span_contract, native_kernels=native_kernels
+            )
+        )
         plans.extend(decomposed_recipes(spec, models, primitives))
     if chunking:
         plans.extend(

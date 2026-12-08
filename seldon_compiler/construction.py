@@ -112,7 +112,7 @@ PRIMITIVE_LABEL_LIMIT = 32
 QUOTE_LABEL_LIMIT = 128
 
 
-def span_recipes(spec, models, primitives, *, contract=None):
+def span_recipes(spec, models, primitives, *, contract=None, native_kernels=None):
     """Recognize a canonical span contract, independently of record extraction types.
 
     ``contract="span-recipes-v2"`` adds a drop-unaligned twin of each quote -> align
@@ -244,30 +244,46 @@ def span_recipes(spec, models, primitives, *, contract=None):
                         ),
                     ]
                 )
-        for prefix in variants:
-            plans.append(
-                Plan(
-                    version="function-plan-v3",
-                    fallback=True,
-                    steps=[
-                        *prefix,
-                        Step(
-                            id="projected",
-                            op="project_records",
-                            inputs=["grounded#"],
-                            config={"fields": {k: "/" + escaped(k) for k in fields}},
-                            output_schema=schema,
-                        ),
-                        Step(
-                            id="answer",
-                            op="object",
-                            inputs=["projected#"],
-                            config={"fields": [collection]},
-                            output_schema=spec.output_schema,
-                        ),
-                    ],
-                )
+        def program(prefix, spans="grounded#"):
+            return Plan(
+                version="function-plan-v3",
+                fallback=True,
+                steps=[
+                    *prefix,
+                    Step(
+                        id="projected",
+                        op="project_records",
+                        inputs=[spans],
+                        config={"fields": {k: "/" + escaped(k) for k in fields}},
+                        output_schema=schema,
+                    ),
+                    Step(
+                        id="answer",
+                        op="object",
+                        inputs=["projected#"],
+                        config={"fields": [collection]},
+                        output_schema=spec.output_schema,
+                    ),
+                ],
             )
+
+        for prefix in variants:
+            plans.append(program(prefix))
+        if native_kernels:
+            # native-kernels-v1: a native span model misses repeated mentions such as
+            # a bare first name after a full name. Re-mark exact repeats under the
+            # same label; selection decides whether name parts help on evidence.
+            for prefix in variants:
+                if prefix[0].op != "extract":
+                    continue
+                for parts in (False, True):
+                    propagate = Step(
+                        id="propagated",
+                        op="propagate_spans",
+                        inputs=[source, "grounded#"],
+                        config={"parts": parts},
+                    )
+                    plans.append(program([*prefix, propagate], "propagated#"))
     return [validate_program(p, spec) for p in plans]
 
 
@@ -320,3 +336,88 @@ def label_definitions(messages, schema):
     return {
         field: {label: definitions[label] for label in values} for field, values in fields.items()
     }
+
+
+def _line_definitions(text, labels):
+    """Partial ``label: definition`` lines (same grammar as ``label_definitions``)."""
+    by_name = {label.lower(): label for label in labels}
+    if len(by_name) != len(labels):
+        return {}
+    alternatives = "|".join(re.escape(label) for label in sorted(labels, key=len, reverse=True))
+    start = re.compile(
+        rf"^\s*(?:[-*•]\s+)?[\"'`]?({alternatives})[\"'`]?\s*(?::|\s[-–—]\s)\s*(.*)$",
+        re.IGNORECASE,
+    )
+    found, repeated = {}, set()
+    for line in text.splitlines():
+        match = start.match(line)
+        if match:
+            label = by_name[match.group(1).lower()]
+            if label in found:
+                repeated.add(label)
+            found[label] = match.group(2).strip().rstrip(";.").strip()
+    return {k: v for k, v in found.items() if v and k not in repeated}
+
+
+def _json_objects(text, limit=16):
+    import json
+
+    decoder, objects, index = json.JSONDecoder(), [], 0
+    while len(objects) < limit:
+        index = text.find("{", index)
+        if index < 0:
+            break
+        try:
+            value, end = decoder.raw_decode(text, index)
+        except ValueError:
+            index += 1
+            continue
+        if isinstance(value, dict):
+            objects.append(value)
+        index = end
+    return objects
+
+
+def _json_definitions(text, labels):
+    found, queue = {}, list(_json_objects(text))
+    while queue:
+        node = queue.pop(0)
+        for key, value in node.items():
+            if key in labels and key not in found:
+                if isinstance(value, str) and value.strip():
+                    found[key] = value.strip()
+                elif (
+                    isinstance(value, dict)
+                    and value
+                    and all(isinstance(v, str) for v in value.values())
+                ):
+                    found[key] = "; ".join(f"{k}: {v}" for k, v in value.items())
+            if isinstance(value, dict):
+                queue.append(value)
+    return found
+
+
+def option_descriptions(messages, schema):
+    """``{field: {label: description}}`` for string-enum fields with any definition.
+
+    native-kernels-v1. Definitions come from ``label: definition`` instruction lines
+    or from JSON objects keyed by labels (nested string maps are joined). Labels
+    without a definition keep their own name, which is what the native wire sends
+    today. Booleans and fields without any definition are omitted.
+    """
+    text = "\n".join(m["content"] for m in messages if isinstance(m.get("content"), str))
+    result = {}
+    for field, value in (schema.get("properties") or {}).items():
+        labels = value.get("enum") if isinstance(value, dict) else None
+        if (
+            value.get("type") != "string"
+            or not isinstance(labels, list)
+            or not labels
+            or any(not isinstance(label, str) or not label.strip() for label in labels)
+            or len(set(labels)) != len(labels)
+        ):
+            continue
+        found = {**_json_definitions(text, set(labels)), **_line_definitions(text, labels)}
+        if found:
+            result[field] = {label: found.get(label, label)[:1024] for label in labels}
+    return result

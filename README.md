@@ -241,3 +241,10 @@ faces the usual quality, failure and resource checks, without claiming a newly
 learned routing improvement. New predicates, edges, steps or kernel changes still
 require conditional comparator qualification. Prompt-tuned variants remain separate
 from direct model substitutions.
+
+## Native-model kernels (experiment branch)
+
+Set `"semantics": {"native_kernels": "native-kernels-v1"}` in a request to let
+recipes add span propagation after native span extraction and described options
+for native choice questions. It requires the runtime dev6 build. Without the
+setting, request identities and candidate lists are unchanged.

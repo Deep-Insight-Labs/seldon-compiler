@@ -1,5 +1,18 @@
 # Changelog
 
+## Unreleased — native-kernels-v1 (experiment branch)
+- Pin `seldon-runtime==0.1.1.dev6` (local experiment build, not published).
+- Add the optional frozen semantic `native_kernels: "native-kernels-v1"`. Unset
+  requests keep their exact digest and recorded candidate list.
+- With it, span recipes add two propagation twins of each native span program
+  (grounded spans -> `propagate_spans` with `parts` false/true -> projection), and
+  choice recipes add a described-option program whose option descriptions come
+  from `label: definition` lines or JSON objects keyed by labels in the
+  instructions; undefined labels keep their name.
+- `propagate_spans` stays out of planner registries and the proposal plan schema,
+  so frozen proposal and feedback payload bytes are unchanged.
+- Export pins runtime dev6 only when the selected plan needs it.
+
 ## 0.1.0.dev10 — validate input consistency before execution
 
 Schema-valid synthetic inputs could contain inconsistent span coordinates,

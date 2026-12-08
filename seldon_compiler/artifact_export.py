@@ -14,6 +14,7 @@ from seldon_runtime.artifact import (
     ArtifactError,
     ArtifactManifest,
     ModelRequirements,
+    requires_dev6_reader,
 )
 from seldon_runtime.program_validation import validate_program
 
@@ -112,7 +113,13 @@ def export_artifact(
         raw = {
             "version": "compiler-artifact-v1",
             "compiler_version": version("seldon-compiler"),
-            "runtime_version": RUNTIME_VERSION if spec.input_checks is not None else "0.1.1.dev4",
+            "runtime_version": (
+                RUNTIME_VERSION
+                if requires_dev6_reader(candidate.plan)
+                else "0.1.1.dev5"
+                if spec.input_checks is not None
+                else "0.1.1.dev4"
+            ),
             "optimizer_contract_version": request.semantics.optimizer_contract_version,
             "instruction_envelope": request.semantics.instruction_envelope,
             "conditional": request.semantics.conditional_workflows_enabled,

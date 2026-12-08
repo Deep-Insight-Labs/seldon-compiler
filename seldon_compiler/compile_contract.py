@@ -93,6 +93,8 @@ class FrozenSemantics(_Contract):
     task_proof_policy: Literal["best-effort-v1"] | None = None
     input_admission_policy: Literal["input-admission-v1"] | None = None
     construction_version: Literal["candidate-construction-v2"] = "candidate-construction-v2"
+    # Absent unless set: propagation twins and described native choices (runtime dev6).
+    native_kernels: Literal["native-kernels-v1"] | None = None
 
     @model_serializer(mode="wrap")
     def preserve_legacy_identity(self, handler):
@@ -103,6 +105,8 @@ class FrozenSemantics(_Contract):
             value.pop("task_proof_policy", None)
         if self.input_admission_policy is None:
             value.pop("input_admission_policy", None)
+        if self.native_kernels is None:
+            value.pop("native_kernels", None)
         return value
 
     @model_validator(mode="after")
