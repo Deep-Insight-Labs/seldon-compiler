@@ -1,4 +1,9 @@
 # Changelog
+## 0.1.0.dev13 — dataset-v7 rows carry a group
+- The `generation-plan-v4` request now asks for a distinct `group` on every row.
+  Hosted preview admission rejects rows without one (`$dataset:group_required`):
+  a live dataset-v7 study rejected all 20 preview rows and the run ended before
+  generation. dataset-v7 still assigns its own row identities.
 ## 0.1.0.dev12 — dataset-v7 and local native compilation fixes
 ### dataset-v7: small synthetic datasets that complete
 - New generation version `dataset-v7` with planner `generation-plan-v4`
