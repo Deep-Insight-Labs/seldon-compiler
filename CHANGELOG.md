@@ -1,5 +1,6 @@
 # Changelog
-## Unreleased — dataset-v7: small synthetic datasets that complete
+## 0.1.0.dev12 — dataset-v7 and local native compilation fixes
+### dataset-v7: small synthetic datasets that complete
 - New generation version `dataset-v7` with planner `generation-plan-v4`
   (`seldon_compiler.simple_dataset`). Root cause: the semantic duplicate audit in
   v4–v6 removed about half of every generated dataset (agreed pairs 162–576 for
@@ -14,7 +15,7 @@
   answers, refusals and received transient errors are replaced within the 2x
   attempt ceiling; unknown dispatch and cancellation stay fatal.
 - `dataset-v6` and earlier versions are unchanged; the standalone default stays v6.
-## Unreleased — local native compilation fixes
+### Local native compilation fixes
 - Local native primitives now carry `qualified_pin` (the configured model
   revision). A local run with a native candidate and a construction role raised
   `KeyError` while building the proposal payload, after dataset generation had
