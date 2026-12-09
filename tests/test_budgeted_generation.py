@@ -181,7 +181,7 @@ def test_single_row_truncation_stops_instead_of_spending_remaining_budget(
     assert reports[-1]["generated_attempts"] < 200
 
 
-@pytest.mark.parametrize("version", ["future", "generation-plan-v4"])
+@pytest.mark.parametrize("version", ["future", "generation-plan-v9"])
 def test_unknown_plan_versions_refuse_before_provider_io(function_spec, version):
     with pytest.raises(ValueError, match="generation_plan_invalid"):
         build(

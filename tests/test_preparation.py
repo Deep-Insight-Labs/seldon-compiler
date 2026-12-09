@@ -182,3 +182,54 @@ def test_generation_plan_is_frozen_before_dispatch_and_reused_on_resume(
             assert (await state.usage()).calls == 0
 
     asyncio.run(scenario())
+
+
+def test_simple_dataset_sizes_local_generation_from_the_task(tmp_path, function_spec, monkeypatch):
+    from test_compile_contract import configuration
+    from test_compile_contract import request as make_request
+
+    from seldon_compiler.contracts import digest
+
+    frozen = make_request(function_spec).model_dump(mode="json")
+    frozen["semantics"].update(
+        generation_version="dataset-v7", generation_plan_version="generation-plan-v4"
+    )
+    request = CompileRequest.model_validate(frozen)
+    calls = []
+
+    async def pause(spec, total, *args, generation_plan, minimum_total, version, **kwargs):
+        calls.append((total, minimum_total, version, generation_plan["version"]))
+        raise RuntimeError("paused_before_generation")
+
+    monkeypatch.setattr("seldon_compiler.preparation.generate_native", pause)
+
+    async def scenario():
+        config = configuration()
+        models = [
+            m.model_copy(update={"context_length": 65536, "max_output_tokens": 8192})
+            for m in config.models
+        ]
+        provider = LocalProvider(models, config.network)
+        async with LocalRunStore(
+            tmp_path / "simple",
+            identity=digest(request.model_dump(mode="json")),
+            limits=request.limits,
+        ) as state:
+            with pytest.raises(RuntimeError, match="paused_before_generation"):
+                await prepare(request, LocalTransport(provider, state), state)
+
+    asyncio.run(scenario())
+    assert calls == [(120, 3, "dataset-v7", "generation-plan-v4")]
+
+
+@pytest.mark.parametrize(
+    ("dataset", "plan"),
+    [("dataset-v7", "generation-plan-v3"), ("dataset-v6", "generation-plan-v4")],
+)
+def test_simple_dataset_and_scenario_plan_are_frozen_together(function_spec, dataset, plan):
+    from test_compile_contract import request as make_request
+
+    frozen = make_request(function_spec).model_dump(mode="json")
+    frozen["semantics"].update(generation_version=dataset, generation_plan_version=plan)
+    with pytest.raises(ValueError, match="generation_plan_invalid"):
+        CompileRequest.model_validate(frozen)

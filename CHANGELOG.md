@@ -1,4 +1,35 @@
 # Changelog
+## 0.1.0.dev12 — dataset-v7 and local native compilation fixes
+### dataset-v7: small synthetic datasets that complete
+- New generation version `dataset-v7` with planner `generation-plan-v4`
+  (`seldon_compiler.simple_dataset`). Root cause: the semantic duplicate audit in
+  v4–v6 removed about half of every generated dataset (agreed pairs 162–576 for
+  about 349 inputs), so a fixed 280-input target failed 17 of 20 live dataset-v6
+  trials. v7 removes the audit and the fixed target: about 120 inputs (60 for long,
+  nested or multi-call inputs), exact/normalized deduplication only, and splits
+  that shrink in proportion. It fails only below one input per used split.
+- Repetition is prevented at the source: every row carries a one-line scenario and
+  later batches receive the earlier lines (at most 200 lines of 120 characters).
+  The v4 plan sizes batches with that worst-case history.
+- Invalid rows are counted and dropped without discarding their batch. Malformed
+  answers, refusals and received transient errors are replaced within the 2x
+  attempt ceiling; unknown dispatch and cancellation stay fatal.
+- `dataset-v6` and earlier versions are unchanged; the standalone default stays v6.
+### Local native compilation fixes
+- Local native primitives now carry `qualified_pin` (the configured model
+  revision). A local run with a native candidate and a construction role raised
+  `KeyError` while building the proposal payload, after dataset generation had
+  been paid for.
+- A program's 55 s deadline now starts when it is admitted to one of
+  `max_concurrency` execution slots. Measurement starts every row at once, so
+  rows queued behind slower siblings timed out, cancelled their in-flight call and
+  stopped the run on an unresolved attempt. Chunked programs can still queue
+  their chunk calls inside the deadline.
+- A native request refused before dispatch (`request_invalid` or `token_limit`,
+  e.g. text beyond the encoder window) now fails that candidate row, as hosted
+  serving does, instead of stopping the run. Nothing is sent or charged.
+- Found by the native-kernel expansion experiment (seldon spike
+  `native_kernel_expansion`); each fix has a regression test that fails without it.
 
 ## 0.1.0.dev11 — provably unsent deadline cutoffs are not measured
 

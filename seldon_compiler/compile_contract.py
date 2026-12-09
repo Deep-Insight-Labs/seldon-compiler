@@ -83,12 +83,17 @@ class FrozenSemantics(_Contract):
     )
     task_metrics_enabled: Literal[True] = True
     conditional_workflows_enabled: Literal[True] = True
-    generation_version: Literal["dataset-v3", "dataset-v4", "dataset-v5", "dataset-v6"] = (
+    generation_version: Literal[
+        "dataset-v3", "dataset-v4", "dataset-v5", "dataset-v6", "dataset-v7"
+    ] = (
         "dataset-v6"
     )
     # Absent on historical serialized requests: preserve their digest and v1 replay.
     generation_plan_version: (
-        Literal["generation-plan-v1", "generation-plan-v2", "generation-plan-v3"] | None
+        Literal[
+            "generation-plan-v1", "generation-plan-v2", "generation-plan-v3", "generation-plan-v4"
+        ]
+        | None
     ) = None
     task_proof_policy: Literal["best-effort-v1"] | None = None
     input_admission_policy: Literal["input-admission-v1"] | None = None
@@ -109,6 +114,11 @@ class FrozenSemantics(_Contract):
     def reviewed_feedback(self):
         if self.feedback_admission != SPECIALIST_FEEDBACK_ADMISSION:
             raise ValueError("feedback_admission_unsupported")
+        # dataset-v7 writes one scenario line per row; only plan v4 carries it.
+        if (self.generation_version == "dataset-v7") != (
+            self.generation_plan_version == "generation-plan-v4"
+        ):
+            raise ValueError("generation_plan_invalid")
         return self
 
 

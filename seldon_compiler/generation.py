@@ -13,12 +13,15 @@ from jsonschema import Draft202012Validator
 
 from .contracts import canonical, digest
 from .generation_planning import GENERATION_VERSION as BUDGETED_GENERATION_VERSION
+from .simple_dataset import VERSION as SIMPLE_GENERATION_VERSION
 
 GENERATION_VERSION = "dataset-v3"
 LEGACY_GENERATION_VERSION = "dataset-v2"
 # Readers ship before the qualified producer changes the default.
 INCREMENTAL_GENERATION_VERSION = "dataset-v4"
 ADAPTIVE_GENERATION_VERSION = "dataset-v5"
+# Versions that freeze a budget-fit generation plan in the quote (v7 adds no audit).
+PLANNED_GENERATION_VERSIONS = frozenset({BUDGETED_GENERATION_VERSION, SIMPLE_GENERATION_VERSION})
 FAMILIES = ("ordinary", "empty", "ambiguous", "negative", "conflicting")
 LEGACY_FAMILIES = (*FAMILIES, "instruction_data")
 NO_INJECTION = (
@@ -65,6 +68,7 @@ def generation_families(version):
         INCREMENTAL_GENERATION_VERSION,
         ADAPTIVE_GENERATION_VERSION,
         BUDGETED_GENERATION_VERSION,
+        SIMPLE_GENERATION_VERSION,
     }:
         return FAMILIES
     raise ValueError("generation_version_unsupported")
@@ -220,6 +224,10 @@ def incremental_representatives(rows, audit, *, accepted_count=0):
 
 def split_native(rows, sizes, seed, *, version=GENERATION_VERSION, exact=False):
     """One representative per group; stratify required splits before labeling."""
+    if version == SIMPLE_GENERATION_VERSION:
+        from .simple_dataset import split
+
+        return split(rows, sizes, seed)
     families = generation_families(version)
     if version == ADAPTIVE_GENERATION_VERSION:
         exact = True
@@ -403,6 +411,26 @@ async def generate_native(
     metering and replay. Only terminal replaceable failures may be classified as
     transient/refusal. Unknown dispatch and cancellation must remain fatal.
     """
+    if version == SIMPLE_GENERATION_VERSION:
+        from .simple_dataset import generate
+
+        return await generate(
+            spec,
+            total,
+            transport,
+            report,
+            run_id=run_id,
+            resolve_model=resolve_model,
+            classify_failure=classify_failure,
+            generation_plan=generation_plan,
+            concurrency=concurrency,
+            excluded=excluded,
+            excluded_identities=excluded_identities,
+            sampling_seed=sampling_seed,
+            minimum_total=minimum_total,
+            task_proof_policy=task_proof_policy,
+            input_admission_policy=input_admission_policy,
+        )
     from .input_admission import inspect_input
     from .input_admission import validate_policy as validate_input_policy
     from .task_proof import summary, validate_policy
