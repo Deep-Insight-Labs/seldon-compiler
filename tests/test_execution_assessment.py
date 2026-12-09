@@ -241,3 +241,17 @@ def test_sent_timeouts_are_never_accounted_as_not_dispatched(
     details = failure_details(error)
     assert details["dispatch_certainty"] == certainty
     assert details["accounting_state"] == accounting
+
+
+def test_provably_unsent_deadline_cutoff_is_a_stable_not_measured_code():
+    # Review gap closure F1: pre-dispatch fences near the run deadline prove the
+    # request was never sent. Reports must leave such inputs out of the measured
+    # denominator instead of counting them as unknown dispatch.
+    from seldon_compiler.report_metrics import NOT_MEASURED
+
+    details = failure_details(ValueError("run_deadline_unsent"))
+    assert details["code"] == "run_deadline_unsent"
+    assert "run_deadline_unsent" in NOT_MEASURED
+    # The ambiguous post-execution fence keeps its conservative meaning.
+    assert failure_details(ValueError("run_lease_lost"))["code"] == "run_lease_lost"
+    assert "run_lease_lost" not in NOT_MEASURED

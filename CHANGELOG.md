@@ -1,6 +1,13 @@
 # Changelog
 
-## Unreleased
+## 0.1.0.dev11 — provably unsent deadline cutoffs are not measured
+
+- New stable failure code `run_deadline_unsent` for work a pre-dispatch fence
+  refused near the run deadline. It is in `report_metrics.NOT_MEASURED`, so such
+  inputs leave the measured denominator. Before, these fences raised
+  `run_lease_lost`, which reports count as unknown dispatch and therefore as
+  measured non-passes (90 apparent candidate failures in one production run).
+  `run_lease_lost` keeps its conservative meaning for post-execution fences.
 
 - `scripts/release_metadata.py --require-on-main` refuses a release revision that
   `origin/main` does not contain; the release procedure in `docs/cli.md` uses it.
