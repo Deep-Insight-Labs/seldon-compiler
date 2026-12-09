@@ -1,4 +1,19 @@
 # Changelog
+## Unreleased — local native compilation fixes
+- Local native primitives now carry `qualified_pin` (the configured model
+  revision). A local run with a native candidate and a construction role raised
+  `KeyError` while building the proposal payload, after dataset generation had
+  been paid for.
+- A program's 55 s deadline now starts when it is admitted to one of
+  `max_concurrency` execution slots. Measurement starts every row at once, so
+  rows queued behind slower siblings timed out, cancelled their in-flight call and
+  stopped the run on an unresolved attempt. Chunked programs can still queue
+  their chunk calls inside the deadline.
+- A native request refused before dispatch (`request_invalid` or `token_limit`,
+  e.g. text beyond the encoder window) now fails that candidate row, as hosted
+  serving does, instead of stopping the run. Nothing is sent or charged.
+- Found by the native-kernel expansion experiment (seldon spike
+  `native_kernel_expansion`); each fix has a regression test that fails without it.
 
 ## 0.1.0.dev11 — provably unsent deadline cutoffs are not measured
 
