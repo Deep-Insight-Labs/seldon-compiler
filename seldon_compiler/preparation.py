@@ -15,12 +15,19 @@ from .contracts import FunctionSpec, Plan, canonical, digest
 from .datasets import nested, partition
 from .evaluator_inference import infer_evaluator, inference_required
 from .frozen_options import dataset_layout
-from .generation import customer_length_floor, generate_native, split_native
+from .generation import (
+    PLANNED_GENERATION_VERSIONS,
+    SIMPLE_GENERATION_VERSION,
+    customer_length_floor,
+    generate_native,
+    split_native,
+)
 from .local_provider import prepare_invocation, prepare_request
 from .qualification import ensure_evaluation_isolation, evaluation_exclusions
 from .recipes import predefined
 from .run_files import assert_no_secrets
 from .search import candidates
+from .simple_dataset import minimum_rows, scaled_sizes, target_sizes
 from .task_metrics import measurement_rows, training_spec
 
 
@@ -118,6 +125,9 @@ def _dataset_layout(request, spec):
     ]
     if not labeled:
         sizes[0] = request.dataset.training_target
+        if request.semantics.generation_version == SIMPLE_GENERATION_VERSION:
+            # dataset-v7 sizes its splits from the task shape, not training_target.
+            sizes = list(target_sizes(spec))
     return labeled, sizes
 
 
@@ -201,7 +211,7 @@ async def prepare(request, transport, state_store, *, on_event=None):
         if request.roles.generation is None:
             raise ValueError("generation_model_required")
         target = models[request.roles.generation]
-        budgeted = request.semantics.generation_version == "dataset-v6"
+        budgeted = request.semantics.generation_version in PLANNED_GENERATION_VERSIONS
         adaptive = request.semantics.generation_version == "dataset-v5"
         generation_plan = None
         if budgeted:
@@ -247,7 +257,11 @@ async def prepare(request, transport, state_store, *, on_event=None):
             length_floor=customer_length_floor(training_spec(spec, request.seed, stratify=True)),
             private_exclusions=True,
             sampling_seed=request.seed,
-            minimum_total=sum(minimum) if adaptive else None,
+            minimum_total=sum(minimum)
+            if adaptive
+            else minimum_rows(sizes)
+            if request.semantics.generation_version == SIMPLE_GENERATION_VERSION
+            else None,
             required_family_count=max(1, sum(n > 0 for n in sizes)),
             generation_plan=generation_plan,
             **({"task_proof_policy": proof_policy} if proof_policy else {}),
@@ -263,6 +277,8 @@ async def prepare(request, transport, state_store, *, on_event=None):
             if not sum(minimum) <= len(rows) <= sum(sizes):
                 raise ValueError("insufficient_evidence")
             sizes[0] -= sum(sizes) - len(rows)
+        elif request.semantics.generation_version == SIMPLE_GENERATION_VERSION:
+            sizes = list(scaled_sizes(sizes, len(rows)))
     for row in rows:
         if not isinstance(row, dict) or not isinstance(row.get("input"), dict):
             raise ValueError("insufficient_evidence")  # noqa: TRY004 - stable public error code

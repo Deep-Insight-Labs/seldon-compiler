@@ -118,7 +118,19 @@ partitioning. The complete plan is checkpointed before generation and reused on
 resume. Historical serialized semantics without `generation_plan_version` retain
 v1 identity and bytes; explicit semantics may select `generation-plan-v1`,
 `generation-plan-v2` or `generation-plan-v3`. A representative that cannot fit
-one output is rejected before calling the provider. Full source
+one output is rejected before calling the provider.
+
+`dataset-v7` (with `generation-plan-v4`; each requires the other) is a smaller,
+simpler alternative. It targets 60 training, 20 development and 40 final inputs,
+or half that when inputs are long (over about 1,000 tokens), nested or feed a
+multi-call workflow; `training_target` does not apply. Each generated row names its
+situation in one line, and later batches receive the earlier lines so the model can
+avoid repeats. Only malformed rows and exact or normalized duplicates are removed;
+there is no semantic duplicate audit. Generation stops at the target, after two
+answered waves add nothing new, or at twice the target in attempts. Splits then
+shrink in proportion to the inputs produced, and preparation fails only when there
+are fewer inputs than used splits. A paraphrase can occasionally fall on both sides
+of a split; no step checks for that. Full source
 and labeled inputs remain unchanged; long-input coverage comes from genuine
 measurements, not generated padding. A smaller synthetic exemplar is not evidence
 that long customer inputs were tested. Chunked alternatives still require an actual
