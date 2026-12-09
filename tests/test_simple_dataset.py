@@ -122,6 +122,18 @@ def test_later_batches_see_earlier_scenarios_as_text(function_spec):
     assert "scenarios_so_far" in provider.calls[0][1]["messages"][0]["content"]
 
 
+def test_v4_request_asks_for_every_field_hosted_preview_admission_requires(function_spec):
+    # Hosted preview admission rejects rows without a nonempty string group
+    # ($dataset:group_required). A live study rejected 20 of 20 preview rows when
+    # the v4 request omitted it.
+    import re
+
+    system = request(plan_for(function_spec), count=2, batch="preview", seed=7)["messages"][0]
+    shape = re.search(r"\{examples:\[\{([^}]*)\}\]\}", system["content"]).group(1)
+    fields = {part.split(":")[0] for part in shape.split(",")}
+    assert {"group", "family", "input", "scenario"} <= fields
+
+
 def test_scenario_history_is_bounded(function_spec):
     plan = plan_for(function_spec)
     payload = request(
