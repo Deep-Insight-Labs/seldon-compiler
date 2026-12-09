@@ -20,7 +20,7 @@ locks. Start from a tagged checkout:
 ```sh
 git clone https://github.com/Deep-Insight-Labs/seldon-compiler.git
 cd seldon-compiler
-git checkout compiler-v0.1.0.dev10
+git checkout compiler-v0.1.0.dev11
 python3.12 -m venv .venv
 . .venv/bin/activate
 python -m pip install '.[search]'

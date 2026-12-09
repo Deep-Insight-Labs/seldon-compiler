@@ -14,7 +14,10 @@ SEARCH_SCOPE_FINDING = (
     "are excluded from ranking."
 )
 # Codes that refuse work before it is measured: they are not program failures.
-NOT_MEASURED = frozenset({"provider_capacity", "budget_exhausted", "qualification_reserved"})
+# Work refused before any send: the program was not measured on that input.
+NOT_MEASURED = frozenset(
+    {"provider_capacity", "budget_exhausted", "qualification_reserved", "run_deadline_unsent"}
+)
 
 
 def report_mode(row):

@@ -469,6 +469,8 @@ def failure_details(exc):
             "upstream_unavailable",
             "rate_limited",
             "run_lease_lost",
+            # A pre-dispatch fence near the run deadline: provably never sent.
+            "run_deadline_unsent",
             "qualification_reserved",
             "budget_exhausted",
             "storage_limit_reached",
