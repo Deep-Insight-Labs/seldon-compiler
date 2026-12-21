@@ -102,8 +102,9 @@ class LocalBatch:
                     if exc.dispatched is not False or exc.code not in CANDIDATE_REFUSALS:
                         raise
                     # The native model cannot take this row (for example it exceeds
-                    # the encoder window). Nothing was sent: fail this candidate row
-                    # with fallback, as hosted serving does, instead of the run.
+                    # the encoder window, the text is empty or the schema cannot be
+                    # represented). Nothing was sent: fail this candidate row with
+                    # fallback, as hosted serving does, instead of the run.
                     raise ValueError(exc.code) from None
             else:
                 bounded, _, _ = resolve(

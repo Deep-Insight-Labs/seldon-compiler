@@ -112,6 +112,10 @@ def normalize_proposal(raw, spec, models, *, strict=False):
 
 def plan_schema(*, extended=True, conditional=False, reference_program=False):
     schema = Plan.model_json_schema()
+    from seldon_runtime.semantic import NATIVE_KERNEL_OPERATORS
+
+    operations = schema["$defs"]["Step"]["properties"]["op"]
+    operations["enum"] = [op for op in operations["enum"] if op not in NATIVE_KERNEL_OPERATORS]
     if not reference_program:
         operations = schema["$defs"]["Step"]["properties"]["op"]
         operations["enum"] = [op for op in operations["enum"] if op not in SPAN_REVIEW_OPERATORS]

@@ -150,6 +150,24 @@ class NetworkPolicy(_Config):
     response_max_bytes: int = Field(
         default=2 * 1024 * 1024, strict=True, ge=1024, le=8 * 1024 * 1024
     )
+    # Opt-in local failure policies. The defaults keep the reviewed behaviour, in
+    # which any received non-200 or usage overrun stops the run, and are omitted
+    # from serialization so existing configuration identities are unchanged.
+    received_error_policy: Literal["stop", "fail_row"] = "stop"
+    usage_overrun_policy: Literal["stop", "record"] = "stop"
+    connect_retries: int = Field(default=0, strict=True, ge=0, le=3)
+
+    @model_serializer(mode="wrap")
+    def compatible_dump(self, handler):
+        value = handler(self)
+        for key, default in (
+            ("received_error_policy", "stop"),
+            ("usage_overrun_policy", "stop"),
+            ("connect_retries", 0),
+        ):
+            if value.get(key) == default:
+                value.pop(key, None)
+        return value
 
     @field_validator("allowed_origins")
     @classmethod

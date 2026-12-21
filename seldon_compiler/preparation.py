@@ -363,6 +363,7 @@ async def prepare(request, transport, state_store, *, on_event=None):
             null_policy=True,
             span_contract=request.semantics.span_recipes,
             fit=fit,
+            native_kernels=request.semantics.native_kernels,
         ),
     )
     supported = []

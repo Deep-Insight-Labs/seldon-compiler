@@ -29,6 +29,8 @@ CHUNK_CEILING = 16384
 # Smallest chunk worth emitting; the legacy formula used the same floor.
 CHUNK_MINIMUM = 256
 MAX_CHUNKS = 16
+# Admission failures that describe context capacity rather than an inexpressible request.
+CAPACITY_REASONS = frozenset({"token_limit", "context_unverified"})
 
 
 def chunk_fit_contract(row) -> str | None:
@@ -270,6 +272,28 @@ class ChunkFit:
             )
         return self._sizes[key]
 
+    def _applicable(self, spec, step):
+        """A one-character chunk fits, or fails only for capacity reasons."""
+        target = self.target(step.model)
+        corpus = _Corpus(step, self.rows)
+        if target is None or not corpus.rows:
+            return True
+        row, text, _ = corpus.rows[0]
+        try:
+            result = _chunk_request_fits(
+                spec,
+                step,
+                target,
+                row,
+                text[:1] or " ",
+                self.policy,
+                self.instruction_envelope,
+                self.resolve_payload,
+            )
+        except ValueError:
+            return False
+        return result.fits or result.reason in CAPACITY_REASONS
+
     def admissible_primitives(self, spec, primitives):
         """Native models whose minimal chunk request cannot fit are left out.
 
@@ -283,8 +307,16 @@ class ChunkFit:
             return primitives
         kept = []
         for primitive in primitives:
-            templates = _templates(spec, [primitive])
-            if not templates or any(self.size_for(spec, step) is not None for step, _ in templates):
+            applicable, fits = 0, False
+            for step, _ in _templates(spec, [primitive]):
+                if not self._applicable(spec, step):
+                    # The contract cannot be expressed by this template (e.g. a
+                    # records chunk over a span-list schema). That is not evidence
+                    # about context fit, so it must not exclude the model.
+                    continue
+                applicable += 1
+                fits = fits or self.size_for(spec, step) is not None
+            if not applicable or fits:
                 kept.append(primitive)
         return kept
 

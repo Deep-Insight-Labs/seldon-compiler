@@ -178,12 +178,16 @@ def registry(models, primitives, *, extended=True, version=None, prices=None, ta
     """
     from seldon_runtime.semantic import (
         CHUNK_OPERATORS,
+        NATIVE_KERNEL_OPERATORS,
         NEW_OPERATORS,
         SPAN_REVIEW_OPERATORS,
     )
 
     result = []
     for op, (arity, keys) in OPERATORS.items():
+        # Recipe-only (native-kernels-v1); frozen planner payloads stay unchanged.
+        if op in NATIVE_KERNEL_OPERATORS:
+            continue
         if op in SPAN_REVIEW_OPERATORS and version != "semantic-components-v7":
             continue
         if not extended and op in NEW_OPERATORS | CHUNK_OPERATORS:
