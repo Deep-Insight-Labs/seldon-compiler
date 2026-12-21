@@ -81,7 +81,7 @@ def test_sbom_removes_only_local_file_references_and_preserves_licenses_graph_ha
                 "name": "seldon-compiler",
                 "version": "0.1.0.dev0",
                 "hashes": [{"alg": "SHA-256", "content": "a" * 64}],
-                "licenses": [{"license": {"id": "Elastic-2.0"}}],
+                "licenses": [{"license": {"id": "Apache-2.0"}}],
                 "externalReferences": [
                     {"type": "distribution", "url": "file:///private/build/wheel.whl"},
                     {"type": "vcs", "url": "https://github.com/example/public"},

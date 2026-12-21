@@ -7,10 +7,10 @@ gateway, database service, billing service, or cloud control plane.
 
 This repository contains the optimizer, evaluation/search core, local runner and
 CLI. The hosted Seldon platform, dashboard, enterprise authentication and production
-infrastructure are separate products. This is **source-available software under
-[Elastic License 2.0](LICENSE)**; it is not OSI open source. The license restricts
-providing substantial functionality as a hosted or managed service. The independent
-runtime retains its Apache-2.0 license. See [notices](THIRD_PARTY_NOTICES.md).
+infrastructure are separate products. The compiler is open source under the
+[Apache License 2.0](LICENSE), the same license as the independent runtime.
+Releases through `0.1.0.dev13`, including the tag below, were published under
+Elastic License 2.0 and keep that license. See [notices](THIRD_PARTY_NOTICES.md).
 
 ## Install and run
 

@@ -1,4 +1,13 @@
 # Changelog
+## Unreleased — license changed to Apache-2.0
+- The compiler is now open source under the Apache License 2.0, matching
+  `seldon-runtime`. Elastic License 2.0 prohibited offering the compiler as a
+  hosted or managed service, so it was not OSI open source and could not be
+  embedded freely in other tools.
+- Releases through `0.1.0.dev13` were published under Elastic License 2.0 and keep
+  that license. The change applies from the next release onward.
+- `LICENSE` holds the unmodified Apache-2.0 text, `NOTICE` records the change, and
+  the package metadata declares `Apache-2.0`.
 ## 0.1.0.dev13 — dataset-v7 rows carry a group
 - The `generation-plan-v4` request now asks for a distinct `group` on every row.
   Hosted preview admission rejects rows without one (`$dataset:group_required`):

@@ -1,7 +1,7 @@
 # Third-party dependencies
 
 The compiler calls separately installed libraries. Their licenses remain in force;
-Elastic License 2.0 applies to this compiler's source, not to those libraries.
+The Apache License 2.0 applies to this compiler's source, not to those libraries.
 No third-party library source or model weights are vendored in this repository.
 
 This table identifies direct dependencies, rather than claiming to be an exhaustive

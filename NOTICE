@@ -1,12 +1,12 @@
 Seldon Compiler
+Copyright 2026 Deep Insight Labs
 
-The compiler source is made available under Elastic License 2.0 (Elastic-2.0).
-See LICENSE for the governing terms. The license restricts providing substantial
-compiler functionality to third parties as a hosted or managed service. This is
-a source-available distribution; it is not licensed under an OSI-approved license.
+This Apache-2.0 distribution contains the local optimizer, evaluation and search
+core, local runner and CLI. The hosted Seldon service, billing, orchestration,
+infrastructure and dashboard are not part of this distribution.
 
-License text source:
-https://raw.githubusercontent.com/elastic/elasticsearch/main/licenses/ELASTIC-LICENSE-2.0.txt
+Releases through 0.1.0.dev13 were published under Elastic License 2.0 and remain
+under that license. Later releases are licensed under Apache-2.0.
 
 Separately installed dependencies retain their respective licenses. In particular,
 seldon-runtime is a separate Apache-2.0 distribution; this compiler license does
