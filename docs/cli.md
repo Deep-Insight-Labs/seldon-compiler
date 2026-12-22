@@ -201,6 +201,14 @@ A release revision must already be on `main`: published versions are immutable,
 and `--require-on-main` refuses any other commit. Fetch `origin/main` first.
 CI omits the flag because it also builds pull requests.
 
+Pushing a `compiler-v<version>` tag runs `.github/workflows/compiler-publish.yml`.
+It refuses a tag that differs from the `pyproject.toml` version or is not on `main`,
+runs Compiler CI, publishes the tested wheel and sdist to TestPyPI, installs that
+exact wheel with its dependencies from PyPI, then publishes the same files to PyPI
+and attaches them with the SBOM and provenance to a GitHub release. Uploads use
+trusted publishers bound to the `testpypi` and `pypi` environments; no registry
+token is stored.
+
 Provenance records the compiler version, exact runtime dependency pin, public
 source revision, and SHA-256 hashes of the archives and SBOM. It is **unsigned
 build evidence**, not a publisher authentication or a signed supply-chain

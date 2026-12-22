@@ -1,0 +1,139 @@
+name: Compiler Publish
+# Publishes a compiler-v<version> tag to TestPyPI, verifies the installed wheel,
+# then publishes the same tested files to PyPI and a GitHub release. Uploads use
+# the trusted publishers configured for environments testpypi and pypi (OIDC, no
+# stored token). Versions are immutable on PyPI: bump on every release.
+on:
+  push:
+    tags: ["compiler-v*"]
+concurrency:
+  group: compiler-publish-${{ github.ref }}
+  cancel-in-progress: false
+permissions:
+  contents: read
+jobs:
+  release-checks:
+    name: Check release tag
+    runs-on: ubuntu-latest
+    outputs:
+      version: ${{ steps.version.outputs.value }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Require the tag to match the package version
+        id: version
+        env:
+          TAG: ${{ github.ref_name }}
+        run: |
+          set -euo pipefail
+          version=$(python -c "import tomllib; print(tomllib.load(open('pyproject.toml','rb'))['project']['version'])")
+          if [ "$TAG" != "compiler-v$version" ]; then
+            echo "::error::tag $TAG does not match pyproject version compiler-v$version"
+            exit 1
+          fi
+          echo "value=$version" >> "$GITHUB_OUTPUT"
+      - name: Require the tag to be on main
+        # Published versions are immutable; a tag cut from another branch leaves
+        # main without the code consumers pin.
+        run: |
+          set -euo pipefail
+          git fetch --no-tags origin main
+          if ! git merge-base --is-ancestor "$GITHUB_SHA" origin/main; then
+            echo "::error::tag ${GITHUB_REF_NAME} ($GITHUB_SHA) is not on main; merge it first"
+            exit 1
+          fi
+
+  build:
+    name: Build and test
+    needs: release-checks
+    uses: ./.github/workflows/ci.yml
+
+  testpypi:
+    name: Publish to TestPyPI
+    needs: build
+    runs-on: ubuntu-latest
+    environment: testpypi
+    permissions:
+      id-token: write
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: compiler-distributions-${{ github.sha }}
+          path: dist/
+      - name: Select Python distributions
+        # The CI artifact also holds the SBOM and provenance, which are not packages.
+        run: mkdir packages && cp dist/*.whl dist/*.tar.gz packages/
+      - uses: pypa/gh-action-pypi-publish@release/v1
+        with:
+          repository-url: https://test.pypi.org/legacy/
+          packages-dir: packages/
+
+  installed-testpypi:
+    name: Verify installed TestPyPI compiler
+    needs: [release-checks, testpypi]
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Install the exact TestPyPI wheel with dependencies from PyPI
+        env:
+          COMPILER_VERSION: ${{ needs.release-checks.outputs.version }}
+        run: |
+          set -euo pipefail
+          python -m pip download --no-deps --only-binary=:all: \
+            --index-url https://test.pypi.org/simple/ --dest downloaded \
+            "seldon-compiler==$COMPILER_VERSION"
+          python -m venv "$RUNNER_TEMP/compiler-install"
+          "$RUNNER_TEMP/compiler-install/bin/python" -m pip install downloaded/*.whl
+          "$RUNNER_TEMP/compiler-install/bin/python" -m pip check
+          "$RUNNER_TEMP/compiler-install/bin/python" -I tests/wheel_probe.py
+          "$RUNNER_TEMP/compiler-install/bin/seldon-compiler" --help > /dev/null
+
+  publish:
+    name: Publish to PyPI
+    needs: installed-testpypi
+    runs-on: ubuntu-latest
+    environment: pypi
+    permissions:
+      id-token: write
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: compiler-distributions-${{ github.sha }}
+          path: dist/
+      - name: Select Python distributions
+        run: mkdir packages && cp dist/*.whl dist/*.tar.gz packages/
+      - uses: pypa/gh-action-pypi-publish@release/v1
+        with:
+          packages-dir: packages/
+
+  github-release:
+    name: Create GitHub release
+    needs: publish
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: compiler-distributions-${{ github.sha }}
+          path: dist/
+      - name: Attach the published files, SBOM and provenance
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAG: ${{ github.ref_name }}
+          NOTES: >-
+            Published to PyPI by Compiler Publish run ${{ github.run_id }} at
+            ${{ github.sha }}; unsigned provenance attached. See CHANGELOG.md.
+        run: |
+          gh release create "$TAG" dist/* --repo "$GITHUB_REPOSITORY" \
+            --title "$TAG" --notes "$NOTES" --verify-tag

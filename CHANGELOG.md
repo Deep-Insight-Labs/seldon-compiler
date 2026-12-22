@@ -8,6 +8,12 @@
   that license. The change applies from the next release onward.
 - `LICENSE` holds the unmodified Apache-2.0 text, `NOTICE` records the change, and
   the package metadata declares `Apache-2.0`.
+- Publish releases to PyPI. `compiler-publish.yml` runs on a `compiler-v<version>`
+  tag that matches `pyproject.toml` and is on `main`. It reuses Compiler CI, uploads
+  the tested wheel and sdist to TestPyPI, installs that exact wheel, then publishes
+  the same files to PyPI through trusted publishing and attaches them with the SBOM
+  and provenance to a GitHub release. Releases through `0.1.0.dev13` exist only as
+  GitHub release assets.
 ## 0.1.0.dev13 — dataset-v7 rows carry a group
 - The `generation-plan-v4` request now asks for a distinct `group` on every row.
   Hosted preview admission rejects rows without one (`$dataset:group_required`):
