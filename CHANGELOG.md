@@ -1,4 +1,7 @@
 # Changelog
+## Unreleased
+- The `strict_schema` module docstring no longer cites an internal document
+  that public readers cannot open. Behavior is unchanged.
 ## 0.1.0.dev14 — 2026-12-21
 ### License changed to Apache-2.0
 - The compiler is now open source under the Apache License 2.0, matching

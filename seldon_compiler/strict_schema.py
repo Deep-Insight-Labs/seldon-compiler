@@ -7,8 +7,7 @@ and every property in ``required``, with an object root. Composition keywords
 (``allOf``, ``not``, ``dependentRequired``, ``dependentSchemas``, ``if``/``then``/
 ``else``) are documented as unsupported for every model. A schema can hold at most
 1,000 enum values, and one string enum with more than 250 values at most 15,000
-characters. Sources and the evidence behind the keyword choice are recorded in
-``Implementation_Plans/QA/seldon_functions_span_program_production_gaps_work_log.md``.
+characters. These limits follow Azure OpenAI's structured-output documentation.
 
 Keywords the documentation lists as "not supported" but which the provider accepts
 in practice (``minLength``, ``maxItems``: used by the shipped span recipe on every
