@@ -1,5 +1,13 @@
 # Changelog
 ## Unreleased
+- Lint and format are now enforced. The repository had no ruff configuration, so
+  ruff applied its own default rules and reported 92 findings that CI never
+  checked. `pyproject.toml` now selects the same rules as `seldon-python` (`E`,
+  `F`, `I`, `UP`, `B`, line length 100), and a CI `lint` job runs `ruff check` and
+  `ruff format --check` with ruff pinned to 0.17.6. Existing code is fixed to pass:
+  import order, formatting, `itertools.pairwise`, an explicit `zip(strict=True)`
+  where lengths always match, and loop values bound explicitly in closures that
+  run within the same iteration. Behavior is unchanged.
 - The `strict_schema` module docstring no longer cites an internal document
   that public readers cannot open. Behavior is unchanged.
 ## 0.1.0.dev14 — 2026-12-21

@@ -7,6 +7,7 @@ from pathlib import Path
 
 import pytest
 from measurement_cases import measurement_case
+
 from seldon_compiler.contracts import canonical
 from seldon_compiler.measurement import MeasurementOptions, MeasurementState, measure_batch
 

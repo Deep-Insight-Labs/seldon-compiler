@@ -8,9 +8,9 @@ from __future__ import annotations
 
 import logging
 import math
+from collections.abc import Awaitable, Callable
 from copy import deepcopy
 from dataclasses import dataclass, replace
-from typing import Awaitable, Callable
 
 from seldon_runtime.provider_error import ProviderError
 

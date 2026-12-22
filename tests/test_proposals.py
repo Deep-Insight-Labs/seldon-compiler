@@ -6,9 +6,10 @@ from copy import deepcopy
 from pathlib import Path
 
 import pytest
+from wheel_probe import make_structural_plan
+
 from seldon_compiler.contracts import digest
 from seldon_compiler.proposals import proposal_payload, propose_programs
-from wheel_probe import make_structural_plan
 
 
 class Transport:

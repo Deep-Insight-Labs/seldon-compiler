@@ -331,7 +331,8 @@ async def infer_evaluator(
                 "criteria": old_rubric.get(
                     "criteria",
                     [
-                        "Satisfies the original instructions, including completeness of required information."
+                        "Satisfies the original instructions, including completeness of "
+                        "required information."
                     ],
                 ),
                 "checks": old_rubric.get("checks", []),

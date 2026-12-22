@@ -4,6 +4,7 @@ import json
 from pathlib import Path
 
 import pytest
+
 from seldon_compiler import frozen_options as frozen
 from seldon_compiler.contracts import canonical
 

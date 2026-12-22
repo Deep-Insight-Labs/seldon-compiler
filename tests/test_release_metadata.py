@@ -13,14 +13,14 @@ import pytest
 
 @pytest.fixture
 def metadata_script():
-    return runpy.run_path(
-        str(Path(__file__).parents[1] / "scripts/release_metadata.py")
-    )
+    return runpy.run_path(str(Path(__file__).parents[1] / "scripts/release_metadata.py"))
 
 
 @pytest.fixture
 def distributions(tmp_path):
-    metadata = b"Name: seldon-compiler\nVersion: 0.1.0.dev0\nRequires-Dist: seldon-runtime==0.1.1.dev2\n\n"
+    metadata = (
+        b"Name: seldon-compiler\nVersion: 0.1.0.dev0\nRequires-Dist: seldon-runtime==0.1.1.dev2\n\n"
+    )
     wheel = tmp_path / "seldon_compiler-0.1.0.dev0-py3-none-any.whl"
     with zipfile.ZipFile(wheel, "w") as archive:
         archive.writestr("seldon_compiler-0.1.0.dev0.dist-info/METADATA", metadata)
@@ -34,9 +34,7 @@ def distributions(tmp_path):
             {
                 "bomFormat": "CycloneDX",
                 "specVersion": "1.6",
-                "metadata": {
-                    "component": {"name": "seldon-compiler", "version": "0.1.0.dev0"}
-                },
+                "metadata": {"component": {"name": "seldon-compiler", "version": "0.1.0.dev0"}},
                 "components": [{"name": "seldon-runtime", "version": "0.1.1.dev2"}],
             }
         )
@@ -99,9 +97,7 @@ def test_sbom_removes_only_local_file_references_and_preserves_licenses_graph_ha
     assert "/private/build" not in path.read_text()
 
 
-def test_provenance_refuses_inventory_of_a_different_runtime(
-    metadata_script, distributions
-):
+def test_provenance_refuses_inventory_of_a_different_runtime(metadata_script, distributions):
     path = distributions / "sbom.cdx.json"
     value = json.loads(path.read_text())
     value["components"][0]["version"] = "0.1.1.dev1"

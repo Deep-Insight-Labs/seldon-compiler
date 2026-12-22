@@ -5,13 +5,14 @@ from pathlib import Path
 
 import pytest
 from conditional_cases import conditional_case
+from seldon_runtime.executor import execute
+
 from seldon_compiler.conditional_candidates import templates
 from seldon_compiler.conditional_gates import baseline_evidence
 from seldon_compiler.conditional_qualification import qualify
 from seldon_compiler.contracts import EvaluationFunction, digest
 from seldon_compiler.feature_catalog import build_catalog
 from seldon_compiler.recipes import validate_program
-from seldon_runtime.executor import execute
 
 
 def test_historical_candidate_digests_and_heldout_isolation():

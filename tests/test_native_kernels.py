@@ -5,14 +5,14 @@ from pathlib import Path
 
 import pytest
 from recipe_cases import recipe_case
+from seldon_runtime.artifact import requires_dev6_reader
+from seldon_runtime.program_validation import validate_program
 
 from seldon_compiler.compile_contract import FrozenSemantics
 from seldon_compiler.components import registry
 from seldon_compiler.construction import option_descriptions
 from seldon_compiler.contracts import FunctionSpec
 from seldon_compiler.recipes import predefined
-from seldon_runtime.artifact import requires_dev6_reader
-from seldon_runtime.program_validation import validate_program
 
 
 def _choice_spec(system):
@@ -56,9 +56,7 @@ def _choice_spec(system):
 def test_default_recipes_are_unchanged_without_the_flag():
     for kind in ("decomposition", "spans", "chunking"):
         case = recipe_case(kind)
-        expected = json.loads(
-            Path(__file__).with_name("recipe_goldens.json").read_text()
-        )[kind]
+        expected = json.loads(Path(__file__).with_name("recipe_goldens.json").read_text())[kind]
         assert [p.digest for p in predefined(**case, native_kernels=None)] == expected
 
 
@@ -69,8 +67,7 @@ def test_span_recipes_add_propagation_twins_for_native_spans_only():
     propagated = [p for p in plans if any(s.op == "propagate_spans" for s in p.steps)]
     assert len(propagated) == 2
     assert {
-        next(s for s in p.steps if s.op == "propagate_spans").config["parts"]
-        for p in propagated
+        next(s for s in p.steps if s.op == "propagate_spans").config["parts"] for p in propagated
     } == {
         False,
         True,
@@ -103,9 +100,7 @@ def test_described_choice_variant_reads_label_lines_and_json_policy():
         descriptions["decision"]["exclude"]
         == "credential: A real password.; trade_secret: A secret process."
     )
-    assert (
-        "urgent" not in descriptions
-    )  # booleans are not described from enum definitions
+    assert "urgent" not in descriptions  # booleans are not described from enum definitions
     primitives = [{"kind": "choice", "model": "jev", "answers": ["choice", "boolean"]}]
     plans = predefined(spec, [], primitives, native_kernels="native-kernels-v1")
     described = [
@@ -131,10 +126,7 @@ def test_partial_definitions_fall_back_to_the_label_name():
             "review": "Unclear evidence",
         }
     }
-    assert (
-        option_descriptions([{"content": "no definitions here"}], spec.output_schema)
-        == {}
-    )
+    assert option_descriptions([{"content": "no definitions here"}], spec.output_schema) == {}
 
 
 def test_semantic_flag_preserves_request_identity_when_unset():
@@ -153,7 +145,9 @@ def test_planner_registries_never_advertise_native_kernels():
 
 
 def test_decomposed_recipe_gets_a_described_decision_stage():
-    system = "Policy " + json.dumps({"retain": "Nothing restricted.", "review": "Unclear.", "exclude": "Restricted."})
+    system = "Policy " + json.dumps(
+        {"retain": "Nothing restricted.", "review": "Unclear.", "exclude": "Restricted."}
+    )
     spec = FunctionSpec.model_validate(
         {
             **_choice_spec(system).model_dump(mode="json"),
@@ -174,7 +168,11 @@ def test_decomposed_recipe_gets_a_described_decision_stage():
     described = [p for p in on if p not in off]
     assert len(described) == 1 and len(described[0].steps) == 3
     question = described[0].steps[0].config["questions"]["decision"]
-    assert question["descriptions"] == {"retain": "Nothing restricted.", "exclude": "Restricted.", "review": "Unclear."}
+    assert question["descriptions"] == {
+        "retain": "Nothing restricted.",
+        "exclude": "Restricted.",
+        "review": "Unclear.",
+    }
     validate_program(described[0], spec)
 
 
@@ -203,10 +201,11 @@ def test_local_native_primitives_build_a_proposal_registry():
 
 def test_chunk_fit_ignores_templates_the_schema_cannot_express():
     """A records template for a span schema is inapplicable, not evidence of overflow."""
+    from seldon_runtime.output_budget import MARKER
+
     from seldon_compiler.context_fit import ChunkFit, corpus_rows
     from seldon_compiler.local_models import LocalModel
     from seldon_compiler.local_provider import prepare_invocation
-    from seldon_runtime.output_budget import MARKER
 
     gliner = LocalModel(
         id="custom-extract",
@@ -228,7 +227,12 @@ def test_chunk_fit_ignores_templates_the_schema_cannot_express():
     spec = FunctionSpec.model_validate(
         {**case["spec"].model_dump(mode="json"), "output_token_policy": "bounded_8192"}
     )
-    fit = ChunkFit({"custom-extract": gliner}, "bounded_8192", corpus_rows(spec), resolve_payload=resolve_payload)
+    fit = ChunkFit(
+        {"custom-extract": gliner},
+        "bounded_8192",
+        corpus_rows(spec),
+        resolve_payload=resolve_payload,
+    )
     primitives = [{"kind": "extract", "model": "custom-extract", "modes": ["spans", "records"]}]
     assert fit.admissible_primitives(spec, primitives) == primitives
 

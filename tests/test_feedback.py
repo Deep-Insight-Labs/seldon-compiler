@@ -7,6 +7,7 @@ from pathlib import Path
 
 import pytest
 from feedback_cases import feedback_case, instruction_child
+
 from seldon_compiler.contracts import canonical, digest
 from seldon_compiler.feedback import feedback_payload, propose_feedback
 from seldon_compiler.feedback_guidance import structure_preserving
