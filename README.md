@@ -9,24 +9,23 @@ This repository contains the optimizer, evaluation/search core, local runner and
 CLI. The hosted Seldon platform, dashboard, enterprise authentication and production
 infrastructure are separate products. The compiler is open source under the
 [Apache License 2.0](LICENSE), the same license as the independent runtime.
-Releases through `0.1.0.dev13`, including the tag below, were published under
+Releases through `0.1.0.dev13` were published under
 Elastic License 2.0 and keep that license. See [notices](THIRD_PARTY_NOTICES.md).
 
 ## Install and run
 
 Use Python 3.12 on Linux or macOS with a local filesystem that supports POSIX file
-locks. Start from a tagged checkout:
+locks. Install the published preview from PyPI:
 
 ```sh
-git clone https://github.com/Deep-Insight-Labs/seldon-compiler.git
-cd seldon-compiler
-git checkout compiler-v0.1.0.dev13
 python3.12 -m venv .venv
 . .venv/bin/activate
-python -m pip install '.[search]'
+python -m pip install 'seldon-compiler[search]==0.1.0.dev14'
 ```
 
-`python -m pip install .` installs the compiler and CLI. The `search` extra adds the
+To work from source, clone the repository, check out `compiler-v0.1.0.dev14` and
+run `python -m pip install '.[search]'`. Without the extra, the package installs
+the compiler and CLI. The `search` extra adds the
 existing SMAC scheduler and optional GEPA refinement. Without SMAC, the documented
 search fallback applies; requesting GEPA requires its extra. Model weights are not
 bundled. The pinned public runtime includes its tokenizer vocabulary, so token
@@ -258,5 +257,5 @@ from direct model substitutions.
 
 Set `"semantics": {"native_kernels": "native-kernels-v1"}` in a request to let
 recipes add span propagation after native span extraction and described options
-for native choice questions. It requires the runtime dev6 build. Without the
+for native choice questions. It requires `seldon-runtime` 0.1.1.dev6. Without the
 setting, request identities and candidate lists are unchanged.

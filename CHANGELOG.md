@@ -1,5 +1,6 @@
 # Changelog
-## Unreleased — license changed to Apache-2.0
+## 0.1.0.dev14 — 2026-12-21
+### License changed to Apache-2.0
 - The compiler is now open source under the Apache License 2.0, matching
   `seldon-runtime`. Elastic License 2.0 prohibited offering the compiler as a
   hosted or managed service, so it was not OSI open source and could not be
@@ -14,6 +15,36 @@
   the same files to PyPI through trusted publishing and attaches them with the SBOM
   and provenance to a GitHub release. Releases through `0.1.0.dev13` exist only as
   GitHub release assets.
+### native-kernels-v1 and local compilation fixes
+- Pin `seldon-runtime==0.1.1.dev6`.
+- Add the optional frozen semantic `native_kernels: "native-kernels-v1"`. Unset
+  requests keep their exact digest and recorded candidate list.
+- With it, span recipes add two propagation twins of each native span program
+  (grounded spans -> `propagate_spans` with `parts` false/true -> projection), and
+  choice recipes add a described-option program whose option descriptions come
+  from `label: definition` lines or JSON objects keyed by labels in the
+  instructions; undefined labels keep their name.
+- `propagate_spans` stays out of planner registries and the proposal plan schema,
+  so frozen proposal and feedback payload bytes are unchanged.
+- Export pins runtime dev6 only when the selected plan needs it.
+- Fix: chunk-fit admission no longer drops a native model because of a chunk
+  template the task's schema cannot express. A records template over a span-list
+  schema raised `invalid_array_index` and was counted as "does not fit", which
+  removed GLiNER from every local span task's search space.
+- Fix: under the cost (or latency) objective, measured quality now breaks ties
+  before latency and the digest. Two GLiNER programs with equal cost were ranked
+  by hash, so the one with span F1 0.97 beat the one with 1.0.
+  **Behavior change:** this is not versioned behind a new selection contract. It
+  applies to new runs and to runs resumed after upgrading, so a resumed run can
+  select a different candidate than it would have under dev13.
+- Add opt-in local failure policies in `network` (defaults unchanged and omitted
+  from configuration identity): `received_error_policy: "fail_row"` completes a
+  received non-200 as a failed receipt held at its full cost bound, so that row
+  fails without a resend instead of stopping the run; `usage_overrun_policy:
+  "record"` records a usage overrun's actual charge and continues under the same
+  cost cap; `connect_retries` (0-3) retries only connections that never reached
+  the provider. Shared gateways return intermittent 502s and small token
+  overruns that otherwise stop every long local compilation.
 ## 0.1.0.dev13 — dataset-v7 rows carry a group
 - The `generation-plan-v4` request now asks for a distinct `group` on every row.
   Hosted preview admission rejects rows without one (`$dataset:group_required`):
@@ -65,36 +96,6 @@
   Published versions are immutable, and `seldon-runtime` dev4/dev5 were
   published from a feature branch.
 - Test that a sent timeout is accounted `unknown`, never `not_dispatched`.
-
-## Unreleased — native-kernels-v1
-- Pin `seldon-runtime==0.1.1.dev6` (local experiment build, not published).
-- Add the optional frozen semantic `native_kernels: "native-kernels-v1"`. Unset
-  requests keep their exact digest and recorded candidate list.
-- With it, span recipes add two propagation twins of each native span program
-  (grounded spans -> `propagate_spans` with `parts` false/true -> projection), and
-  choice recipes add a described-option program whose option descriptions come
-  from `label: definition` lines or JSON objects keyed by labels in the
-  instructions; undefined labels keep their name.
-- `propagate_spans` stays out of planner registries and the proposal plan schema,
-  so frozen proposal and feedback payload bytes are unchanged.
-- Export pins runtime dev6 only when the selected plan needs it.
-- Fix: chunk-fit admission no longer drops a native model because of a chunk
-  template the task's schema cannot express. A records template over a span-list
-  schema raised `invalid_array_index` and was counted as "does not fit", which
-  removed GLiNER from every local span task's search space.
-- Fix: under the cost (or latency) objective, measured quality now breaks ties
-  before latency and the digest. Two GLiNER programs with equal cost were ranked
-  by hash, so the one with span F1 0.97 beat the one with 1.0. This changes
-  selection for new and resumed runs alike; a release should freeze it behind a
-  new selection-contract version.
-- Add opt-in local failure policies in `network` (defaults unchanged and omitted
-  from configuration identity): `received_error_policy: "fail_row"` completes a
-  received non-200 as a failed receipt held at its full cost bound, so that row
-  fails without a resend instead of stopping the run; `usage_overrun_policy:
-  "record"` records a usage overrun's actual charge and continues under the same
-  cost cap; `connect_retries` (0-3) retries only connections that never reached
-  the provider. Shared gateways return intermittent 502s and small token
-  overruns that otherwise stop every long local compilation.
 
 ## 0.1.0.dev10 — validate input consistency before execution
 
