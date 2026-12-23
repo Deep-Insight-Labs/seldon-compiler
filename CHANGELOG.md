@@ -1,5 +1,10 @@
 # Changelog
 ## Unreleased
+- `test_waiting_for_a_concurrency_slot_does_not_consume_the_program_deadline`
+  failed intermittently in CI: each 0.6 s call had only 0.4 s of slack under a
+  1.0 s deadline. It now runs 8 rows of 0.3 s under a 1.5 s deadline, so one call
+  has 1.2 s of slack while the serial queue still overruns the deadline by 0.9 s.
+  The test still fails if queue time counts against the deadline.
 - Workflows reference every third-party action by full commit SHA, with the
   version as a trailing comment, instead of a movable tag or branch such as `@v4`
   or `@release/v1`. A moved or compromised tag can no longer change the code that
