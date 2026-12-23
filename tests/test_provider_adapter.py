@@ -33,9 +33,7 @@ def test_injected_async_adapter_survives_transport_and_replay(tmp_path):
         async with LocalRunStore(
             tmp_path / "run",
             identity="a" * 64,
-            limits=RunLimits(
-                max_calls=2, max_output_tokens=128, max_seconds=30, max_concurrency=1
-            ),
+            limits=RunLimits(max_calls=2, max_output_tokens=128, max_seconds=30, max_concurrency=1),
         ) as state:
             adapter = Adapter(state)
             transport = LocalTransport(adapter, state)
@@ -58,23 +56,15 @@ def test_mutated_adapter_configuration_fails_before_admission(tmp_path, changed)
         async with LocalRunStore(
             tmp_path / "run",
             identity="a" * 64,
-            limits=RunLimits(
-                max_calls=2, max_output_tokens=128, max_seconds=30, max_concurrency=1
-            ),
+            limits=RunLimits(max_calls=2, max_output_tokens=128, max_seconds=30, max_concurrency=1),
         ) as state:
             adapter = Adapter(state)
             transport = LocalTransport(adapter, state)
             if changed == "model":
-                adapter.models["custom"] = model(
-                    "https://changed.example.test/v1/chat/completions"
-                )
+                adapter.models["custom"] = model("https://changed.example.test/v1/chat/completions")
             else:
-                adapter.network = policy(
-                    "https://changed.example.test/v1/chat/completions"
-                )
-            with pytest.raises(
-                ProviderCallError, match="provider_configuration_changed"
-            ):
+                adapter.network = policy("https://changed.example.test/v1/chat/completions")
+            with pytest.raises(ProviderCallError, match="provider_configuration_changed"):
                 await transport.invoke(
                     "custom", payload(), role="candidate", operation_id="candidate:1"
                 )

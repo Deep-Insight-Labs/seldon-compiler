@@ -251,7 +251,8 @@ async def invoke(payload):
     return {"answer": "positive" in payload["messages"][-1]["content"]}
 bindings = {key: RuntimeBinding(value, invoke) for key, value in artifact.manifest.models.items()}
 for review in (True, False):
-    result = asyncio.run(artifact.run({"text": "positive fresh", "review": review, "empty": {"answer": False}}, bindings=bindings))
+    inputs = {"text": "positive fresh", "review": review, "empty": {"answer": False}}
+    result = asyncio.run(artifact.run(inputs, bindings=bindings))
     assert result.output == {"answer": review}
     assert result.calls == int(review) and not result.fallback_used
 assert len(seen) == 1

@@ -5,6 +5,7 @@ import asyncio
 import pytest
 from aiohttp import web
 from provider_cases import model, policy, response, server
+
 from seldon_compiler.compile import compile
 from seldon_compiler.compile_contract import CompileRequest
 from seldon_compiler.contracts import digest

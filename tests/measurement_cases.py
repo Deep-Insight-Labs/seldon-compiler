@@ -1,10 +1,11 @@
 """Runtime-result fixtures for the shared production measurement phase."""
 
+from seldon_runtime.executor import Execution
+
 from seldon_compiler.assessment import ExecutionFailure, Scorer
 from seldon_compiler.contracts import FunctionSpec
 from seldon_compiler.search import candidates
 from seldon_compiler.selection import SelectionContext
-from seldon_runtime.executor import Execution
 
 
 def measurement_case(kind="complete"):

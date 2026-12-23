@@ -1,8 +1,9 @@
 """Small public fixtures with hand-checkable measurements and request bindings."""
 
 import pytest
-from seldon_compiler.search import Measurement
 from wheel_probe import make_function_spec
+
+from seldon_compiler.search import Measurement
 
 
 @pytest.fixture

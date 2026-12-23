@@ -3,6 +3,7 @@
 from dataclasses import replace
 
 import pytest
+
 from seldon_compiler import planning
 from seldon_compiler.contracts import SearchPreferences
 from seldon_compiler.search import candidates

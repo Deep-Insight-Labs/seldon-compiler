@@ -274,7 +274,9 @@ async def run_feedback(
                     if any(step.over for step in child.steps):
                         continue
                     primary = (
-                        max_path(child, lambda step: _step_attempts(step, child.version))
+                        max_path(
+                            child, lambda step, child=child: _step_attempts(step, child.version)
+                        )
                         if child.version == "function-plan-v5"
                         else sum(_step_attempts(step, child.version) for step in child.steps)
                     )

@@ -5,13 +5,14 @@ from pathlib import Path
 
 import pytest
 from recipe_cases import recipe_case
+from seldon_runtime.output_budget import ContextOverflow
+from seldon_runtime.program_validation import validate_program
+
 from seldon_compiler.construction import label_definitions
 from seldon_compiler.context_fit import ChunkFit, corpus_rows, step_fits
 from seldon_compiler.contracts import canonical
 from seldon_compiler.recipes import chunked_recipes, predefined
 from seldon_compiler.strict_schema import require_strict_stages
-from seldon_runtime.output_budget import ContextOverflow
-from seldon_runtime.program_validation import validate_program
 
 
 @pytest.mark.parametrize("kind", ["decomposition", "spans", "chunking"])

@@ -5,6 +5,7 @@ import asyncio
 import pytest
 from aiohttp import web
 from provider_cases import model, policy, response, server
+
 from seldon_compiler.compile_contract import FrozenSemantics
 from seldon_compiler.contracts import FunctionSpec, Plan, Step
 from seldon_compiler.local_execution import LocalBatch
@@ -187,13 +188,24 @@ def test_waiting_for_a_concurrency_slot_does_not_consume_the_program_deadline(
         async with server(handler) as endpoint:
             target = model(endpoint)
             provider = LocalProvider([target], policy(endpoint, allow_loopback_http=True))
-            limits = RunLimits(max_calls=8, max_output_tokens=512, max_seconds=60, max_concurrency=1)
+            limits = RunLimits(
+                max_calls=8, max_output_tokens=512, max_seconds=60, max_concurrency=1
+            )
             async with LocalRunStore(tmp_path / "run", identity="b" * 64, limits=limits) as state:
                 batch = LocalBatch(
-                    spec, LocalTransport(provider, state), state, FrozenSemantics(), {"custom": target}
+                    spec,
+                    LocalTransport(provider, state),
+                    state,
+                    FrozenSemantics(),
+                    {"custom": target},
                 )
                 await batch.ensure(
-                    plan, examples, "search:1", timing=False, existing_only=False, terminal_jobs=None
+                    plan,
+                    examples,
+                    "search:1",
+                    timing=False,
+                    existing_only=False,
+                    terminal_jobs=None,
                 )
                 results = await asyncio.gather(
                     *(

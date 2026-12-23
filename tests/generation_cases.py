@@ -3,9 +3,10 @@
 import asyncio
 import json
 
+from seldon_runtime.output_budget import _OUTPUT_FIELDS, MARKER, PROFILE_KEY
+
 from seldon_compiler.contracts import FunctionSpec, canonical
 from seldon_compiler.generation import FAMILIES, generate_native, split_native
-from seldon_runtime.output_budget import _OUTPUT_FIELDS, MARKER, PROFILE_KEY
 
 
 def request_bytes(payload):
@@ -49,7 +50,7 @@ async def exercise_generation(spec: FunctionSpec) -> dict[str, int]:
         active = peak = 0
 
         class Transport:
-            async def call(self, model, payload, *, operation):
+            async def call(self, model, payload, *, operation, requests=requests):
                 nonlocal active, peak
                 assert model == "explicit-customer-generator"
                 requests.append((operation, payload))
@@ -61,7 +62,7 @@ async def exercise_generation(spec: FunctionSpec) -> dict[str, int]:
                 finally:
                     active -= 1
 
-        async def report(value):
+        async def report(value, reports=reports):
             reports.append(json.loads(json.dumps(value)))
 
         rows = await generate_native(

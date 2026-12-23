@@ -4,9 +4,10 @@ import os
 import stat
 
 import pytest
+from test_compile_contract import configuration, request
+
 from seldon_compiler.local_models import SecretReference
 from seldon_compiler.run_files import FileError, read_json, run_identity, write_json
-from test_compile_contract import configuration, request
 
 
 def test_identity_ignores_credential_reference_but_freezes_model_and_network(function_spec):

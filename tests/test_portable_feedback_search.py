@@ -5,6 +5,7 @@ from copy import deepcopy
 
 import pytest
 from feedback_cases import feedback_case, instruction_child
+
 from seldon_compiler.feedback import propose_feedback
 from seldon_compiler.feedback_search import run_feedback
 from seldon_compiler.planning import Available, ResourceBound

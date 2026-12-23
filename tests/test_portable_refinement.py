@@ -3,10 +3,11 @@
 import asyncio
 
 import pytest
+from seldon_runtime.executor import Execution
+
 from seldon_compiler.contracts import EvaluationFunction, FunctionSpec, Plan, Step, digest
 from seldon_compiler.local_state import LocalStateError
 from seldon_compiler.refinement import apply_texts, editable_texts, refine, refine_task
-from seldon_runtime.executor import Execution
 
 
 def case():

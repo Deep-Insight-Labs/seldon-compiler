@@ -4,6 +4,7 @@ from dataclasses import replace
 from decimal import Decimal
 
 import pytest
+
 from seldon_compiler.constraint_feedback import eligible_parent, target_block
 from seldon_compiler.contracts import EvaluationFunction, SearchPreferences
 from seldon_compiler.feedback_admission import (

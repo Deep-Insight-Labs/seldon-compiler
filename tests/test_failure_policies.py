@@ -9,7 +9,7 @@ from provider_cases import model, payload, policy, response, server
 
 from seldon_compiler.local_models import ModelPrices, NetworkPolicy
 from seldon_compiler.local_provider import LocalProvider, ProviderCallError
-from seldon_compiler.local_state import LocalRunStore, LocalStateError, RunLimits
+from seldon_compiler.local_state import LocalRunStore, RunLimits
 from seldon_compiler.local_transport import LocalTransport
 
 PRICES = ModelPrices(
@@ -36,8 +36,12 @@ async def call(t, n=0):
 def test_default_policies_do_not_change_configuration_identity():
     base = NetworkPolicy(allowed_origins=("https://example.com",))
     assert set(base.model_dump(mode="json")) == {
-        "allowed_origins", "allowed_networks", "allow_loopback_http", "ca_file",
-        "timeout_seconds", "response_max_bytes",
+        "allowed_origins",
+        "allowed_networks",
+        "allow_loopback_http",
+        "ca_file",
+        "timeout_seconds",
+        "response_max_bytes",
     }
     opted = NetworkPolicy(
         allowed_origins=("https://example.com",),
@@ -69,7 +73,9 @@ def test_received_http_error_can_fail_the_row_and_keep_the_bound_charged(tmp_pat
                 assert usage.accounted_cost_usd == receipt.cost_bound_usd > 0
                 assert (await call(t)).replayed  # never resent
             async with store(tmp_path) as db:
-                assert (await call(transport(endpoint, db, received_error_policy="fail_row"))).replayed
+                assert (
+                    await call(transport(endpoint, db, received_error_policy="fail_row"))
+                ).replayed
         assert len(calls) == 1
 
     asyncio.run(scenario())

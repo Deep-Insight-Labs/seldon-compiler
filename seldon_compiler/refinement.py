@@ -281,7 +281,8 @@ async def refine(
         try:
             result = await asyncio.shield(worker)
         except _RefinementExit as escaped:
-            raise escaped.cause
+            # Re-raise the optimizer's own exception with its original cause intact.
+            raise escaped.cause  # noqa: B904
     finally:
         bridge.close()
         # Cancelling the await does not stop a thread. Keep this loop alive until

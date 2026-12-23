@@ -6,9 +6,10 @@ from pathlib import Path
 from types import SimpleNamespace
 
 import pytest
+from seldon_runtime.output_budget import _OUTPUT_FIELDS, MARKER, PROFILE_KEY
+
 from seldon_compiler import generation
 from seldon_compiler.contracts import canonical, digest
-from seldon_runtime.output_budget import _OUTPUT_FIELDS, MARKER, PROFILE_KEY
 
 SPEC = SimpleNamespace(
     calls=[SimpleNamespace(model="openai/gpt-5.6-luna")],
@@ -75,7 +76,7 @@ def test_complete_generation_and_audits_preserve_pre_extraction_vectors():
         for case in cases:
             provider, reports = Provider(), []
 
-            async def report(value):
+            async def report(value, reports=reports):
                 reports.append(json.loads(json.dumps(value)))
 
             options = dict(case["options"])
@@ -86,7 +87,7 @@ def test_complete_generation_and_audits_preserve_pre_extraction_vectors():
                 provider,
                 report,
                 run_id="generation-extraction-golden",
-                resolve_model=lambda: model,
+                resolve_model=lambda model=model: model,
                 classify_failure=lambda error: "fatal",
                 request_bytes=request_bytes,
                 **options,

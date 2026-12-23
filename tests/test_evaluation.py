@@ -1,6 +1,7 @@
 """Independent deterministic checks must not promote a reference answer to truth."""
 
 import pytest
+
 from seldon_compiler.contracts import FunctionSpec
 from seldon_compiler.evaluation import (
     deterministic_assessment,

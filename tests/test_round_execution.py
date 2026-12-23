@@ -4,6 +4,7 @@ import asyncio
 from copy import deepcopy
 
 import pytest
+
 from seldon_compiler.round_execution import DispatchResult, RoundRecord, execute_round
 from seldon_compiler.search import candidates
 

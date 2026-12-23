@@ -1,6 +1,7 @@
 """Reporting retains uncertainty and separates selection from held-out evidence."""
 
 import pytest
+
 from seldon_compiler.contracts import EvaluationFunction
 from seldon_compiler.report_metrics import (
     apply_timing,

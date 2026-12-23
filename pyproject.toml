@@ -32,3 +32,11 @@ include = ["seldon_compiler*"]
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]
+
+# Same rule set as seldon-python; CI pins the ruff version.
+[tool.ruff]
+line-length = 100
+target-version = "py312"
+
+[tool.ruff.lint]
+select = ["E", "F", "I", "UP", "B"]

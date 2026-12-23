@@ -53,7 +53,10 @@ def decomposed_recipes(spec, models, primitives, *, native_kernels=None):
         )
         if found:
             variants.append(
-                {k: {**q, "descriptions": found[k]} if k in found else q for k, q in decisions.items()}
+                {
+                    k: {**q, "descriptions": found[k]} if k in found else q
+                    for k, q in decisions.items()
+                }
             )
     plans = []
     for primitive in primitives:
@@ -254,6 +257,7 @@ def span_recipes(spec, models, primitives, *, contract=None, native_kernels=None
                         ),
                     ]
                 )
+
         def program(prefix, spans="grounded#"):
             return Plan(
                 version="function-plan-v3",
