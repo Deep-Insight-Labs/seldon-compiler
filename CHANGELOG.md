@@ -1,5 +1,10 @@
 # Changelog
 ## Unreleased
+- Workflows reference every third-party action by full commit SHA, with the
+  version as a trailing comment, instead of a movable tag or branch such as `@v4`
+  or `@release/v1`. A moved or compromised tag can no longer change the code that
+  runs in CI or publishes to PyPI. `.github/dependabot.yml` opens one grouped
+  monthly pull request to update the pins.
 - Lint and format are now enforced. The repository had no ruff configuration, so
   ruff applied its own default rules and reported 92 findings that CI never
   checked. `pyproject.toml` now selects the same rules as `seldon-python` (`E`,
