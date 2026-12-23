@@ -17,8 +17,8 @@
       "prices": {
         "input_per_million": "2.50",
         "output_per_million": "15.00",
-        "source": "OpenAI list price; check https://openai.com/api/pricing before relying on cost figures",
-        "observed_at": "2026-12-01T00:00:00Z"
+        "source": "OpenAI standard list price, verified 2026-12-23; check https://developers.openai.com/api/docs/pricing before relying on cost figures",
+        "observed_at": "2026-12-23T00:00:00Z"
       }
     },
     {
@@ -34,8 +34,8 @@
       "prices": {
         "input_per_million": "0.20",
         "output_per_million": "1.25",
-        "source": "OpenAI list price; check https://openai.com/api/pricing before relying on cost figures",
-        "observed_at": "2026-12-01T00:00:00Z"
+        "source": "OpenAI standard list price, verified 2026-12-23; check https://developers.openai.com/api/docs/pricing before relying on cost figures",
+        "observed_at": "2026-12-23T00:00:00Z"
       }
     }
   ]
