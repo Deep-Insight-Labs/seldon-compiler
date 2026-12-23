@@ -1,261 +1,258 @@
 # Seldon Compiler
 
-Compile explicit LLM Functions into measured alternatives, select a candidate, and
-export a data-only pipeline for the independent `seldon-runtime`. The compiler runs
-locally against models and endpoints you configure. It needs no Seldon account,
-gateway, database service, billing service, or cloud control plane.
+Seldon Compiler takes an LLM call your application already makes and looks for a
+cheaper or faster way to get the same answers. It runs the original call and a set
+of alternatives side by side on the same inputs. Each alternative is scored against
+the original's outputs or your labeled examples, and confirmed on held-out data.
+You get a report of what held up. If you choose an alternative, you can export it
+as a data-only plan that [`seldon-runtime`](https://github.com/Deep-Insight-Labs/seldon-runtime)
+runs inside your application.
 
-This repository contains the optimizer, evaluation/search core, local runner and
-CLI. The hosted Seldon platform, dashboard, enterprise authentication and production
-infrastructure are separate products. The compiler is open source under the
-[Apache License 2.0](LICENSE), the same license as the independent runtime.
-Releases through `0.1.0.dev13` were published under
-Elastic License 2.0 and keep that license. See [notices](THIRD_PARTY_NOTICES.md).
+Everything runs on your machine against model endpoints you configure. You don't
+need a Seldon account, a hosted service or a database. The project is unrelated to
+SeldonIO.
 
-## Install and run
+Alternatives the compiler can try:
 
-Use Python 3.12 on Linux or macOS with a local filesystem that supports POSIX file
-locks. Install the published preview from PyPI:
+- **A different model** for the same prompt, for example a smaller model of the
+  same family or a model served on your own hardware.
+- **Deterministic steps** that replace a model call when code can produce the
+  answer, such as parsing JSON or summing values.
+- **Multi-step programs** that split a task into smaller steps, chunk long inputs, or
+  pair an extraction or classification model with a general LLM.
+- **Prompt refinements** proposed from the training failures of earlier candidates.
+- **Routing** that sends easy inputs to a cheap route and the rest to a stronger
+  one. A routed program is kept only if it beats both routes on its own.
+
+No improvement is guaranteed. A report that finds no qualifying alternative is a
+valid outcome, and nothing is deployed for you.
+
+## Try it without an API key
+
+The repository includes a demo that starts two fake models on `127.0.0.1`. It
+compiles the [sample classification request](examples/request.json), exports the
+chosen plan and runs that plan with `seldon-runtime`. Nothing leaves your machine.
 
 ```sh
-python3.12 -m venv .venv
-. .venv/bin/activate
-python -m pip install 'seldon-compiler[search]==0.1.0.dev14'
+git clone https://github.com/Deep-Insight-Labs/seldon-compiler
+cd seldon-compiler
+python3.12 -m venv .venv && . .venv/bin/activate
+python -m pip install 'seldon-compiler[search]'
+python examples/offline_demo.py
 ```
 
-To work from source, clone the repository, check out `compiler-v0.1.0.dev14` and
-run `python -m pip install '.[search]'`. Without the extra, the package installs
-the compiler and CLI. The `search` extra adds the
-existing SMAC scheduler and optional GEPA refinement. Without SMAC, the documented
-search fallback applies; requesting GEPA requires its extra. Model weights are not
-bundled. The pinned public runtime includes its tokenizer vocabulary, so token
-budgeting needs no first-use tokenizer download.
+It finishes in under a minute:
 
-Copy [the sample model configuration](examples/models.json), replace the endpoint
-and upstream model IDs with your own, and set the referenced environment variable.
-Use [the sample request](examples/request.json) as a starting point for an explicit
-Function contract. The samples require a real configured model and can incur
-provider charges; tests use local fixtures instead.
+```text
+Status: completed; eligible alternatives: 1
+Quality relative to the original: not_worse
+Cost per call relative to the original: 0.06x
+p95 latency relative to the original: 1.07x
+Exported to .../offline-demo/artifact; runtime outputs: [{"category": "billing"}, {"category": "technical"}]
+```
+
+The two fake models give identical answers, and the cheaper one is priced at 6% of
+the original. So the demo shows how the workflow fits together, not a real quality
+trade-off. The latency ratio varies from run to run. The run directory
+`offline-demo/run` contains the full [report](docs/report.md).
+
+## Compile your own call
+
+Requirements: Python 3.12 or later on Linux or macOS. CI tests Python 3.12 on Linux.
+Windows is not supported.
 
 ```sh
-seldon-compiler validate --request examples/request.json --config models.json
-seldon-compiler compile --request examples/request.json --config models.json --run-dir ./run
-seldon-compiler inspect --config models.json --run-dir ./run
-seldon-compiler resume --config models.json --run-dir ./run
-seldon-compiler export --config models.json --run-dir ./run \
+python -m pip install 'seldon-compiler[search]'
+```
+
+The `search` extra adds the SMAC scheduler and optional GEPA prompt refinement.
+Without it the compiler uses a simpler built-in schedule.
+
+**1. Describe the call.** A request file holds your existing call: its messages,
+model, `max_tokens`, how inputs fill the prompt, and the JSON schema of the output.
+It also lists the models to try, your objective and hard limits on the run.
+[`examples/request.json`](examples/request.json) is a complete single-call example,
+and the [CLI guide](docs/cli.md#the-request-file) describes every field. The output
+must be structured JSON (an object or array), because that is how answers are
+compared.
+
+**2. Configure models.** A model file says where each model lives, what it can do and
+how to find its key. Start from [`examples/models.openai.json`](examples/models.openai.json)
+for OpenAI or [`examples/models.local.json`](examples/models.local.json) for a local
+OpenAI-compatible server such as Ollama or vLLM. Any endpoint that implements OpenAI
+chat completions with JSON-schema structured output should work. Keys come from
+environment variables or files, never from the command line, and never appear in
+run files or exports.
+
+**3. Run it.**
+
+```sh
+export OPENAI_API_KEY=...
+seldon-compiler validate --request examples/request.json --config examples/models.openai.json
+seldon-compiler compile  --request examples/request.json --config examples/models.openai.json --run-dir ./run
+seldon-compiler inspect  --config examples/models.openai.json --run-dir ./run
+seldon-compiler export   --config examples/models.openai.json --run-dir ./run \
   --candidate <eligible-candidate-id> --output ./artifact
 ```
 
-Compilation compares real executions; an eligible improvement is not guaranteed.
-A comparison with no qualifying alternative is a valid result. Export requires an
-explicit eligible candidate. The [CLI guide](docs/cli.md) documents files, exit
-statuses, resume and example-data inclusion. There is no automatic deployment,
-activation, alias registration, hosted telemetry or model-account fallback.
+`validate` makes no model calls. `compile` prints machine-readable progress on
+standard error and a summary on standard output. If its process stops between calls,
+`resume` continues the same run without resending completed calls. A call that was in
+flight when the run stopped has an unknown outcome; such a run can't be resumed, so
+start a new one.
 
-The library entrypoint is asynchronous:
+**4. Run the result in your application.** Install only the runtime there
+(`pip install seldon-runtime`). The export's `manifest.json` names the models the
+plan needs, including the original model, which serves as a fallback. (A small
+`evidence.json` beside it records input-check counts and nothing else.) The manifest
+contains no endpoints or keys, so you connect each model to your own client:
 
 ```python
-from seldon_compiler.compile import compile
-from seldon_compiler.compile_contract import CompileRequest, LocalConfiguration
-from seldon_compiler.local_provider import LocalProvider
-from seldon_compiler.local_state import LocalRunStore
-from seldon_compiler.run_files import read_json, run_identity
-from pathlib import Path
+import asyncio, json, os, urllib.request
+from seldon_runtime.artifact import ModelRequirements, RuntimeBinding, load_artifact
+from seldon_runtime.tool_wire import decode_output
+
+ENDPOINT = "https://api.openai.com/v1/chat/completions"
+DEPLOYMENTS = {"reference": "gpt-5.4", "candidate": "gpt-5.4-nano"}  # your model names
 
 
-async def optimize():
-    request = CompileRequest.model_validate(read_json(Path("request.json")))
-    config = LocalConfiguration.model_validate(read_json(Path("models.json")))
-    async with LocalRunStore(
-        Path("run"), identity=run_identity(request, config), limits=request.limits
-    ) as state:
-        return await compile(
-            request, provider=LocalProvider(list(config.models), config.network), state_store=state
+def binding(name):
+    def post(payload):
+        body = {"model": DEPLOYMENTS[name], **payload}
+        # GPT-5 models take max_completion_tokens instead of max_tokens.
+        body["max_completion_tokens"] = body.pop("max_tokens")
+        body = json.dumps(body).encode()
+        request = urllib.request.Request(
+            ENDPOINT,
+            data=body,
+            headers={
+                "Authorization": "Bearer " + os.environ["OPENAI_API_KEY"],
+                "Content-Type": "application/json",
+            },
         )
+        with urllib.request.urlopen(request, timeout=30) as response:
+            return decode_output(json.loads(response.read(1_048_576)), payload)
+
+    async def invoke(payload):
+        return await asyncio.to_thread(post, payload)
+
+    # Match max_output_tokens and revision to your model file; context may be larger.
+    supported = ModelRequirements(
+        protocol="openai-chat-completions",
+        capabilities=("chat", "structured_output"),
+        context_length=128000,
+        max_output_tokens=16384,
+        revision=None,
+    )
+    return RuntimeBinding(supported, invoke)
+
+
+async def main():
+    artifact = load_artifact("./artifact")
+    bindings = {name: binding(name) for name in artifact.manifest.models}
+    result = await artifact.run({"text": "How do I update my invoice address?"}, bindings=bindings)
+    print(result.output, result.fallback_used)
+
+
+asyncio.run(main())
 ```
 
-## Models, budgets and privacy
+The [runtime README](https://github.com/Deep-Insight-Labs/seldon-runtime#run-a-compiled-plan)
+explains how bindings are checked. [`examples/offline_demo.py`](examples/offline_demo.py)
+is a complete working version against the fake models.
 
-Every invoked role is explicitly configured: reference/candidate, dataset
-generation, construction, reflection, evaluator inference and semantic judge.
-Unused roles can be omitted. OpenAI-compatible chat completions supports reference
-and compiler roles. Native candidate protocols `system_one` and `fastino_gliner`
-are supported with runtime dev3 or later; this source checkout requires dev5. Declare supported
-native modes and answer types explicitly; only configured candidate models enter
-search. Native models require an upstream identity and revision. Declare
-capabilities, context/output limits, optional
-revision and optional USD prices with provenance. Unknown prices remain unknown;
-quality/latency objectives use finite call, output-token and time caps. Cost
-objectives and monetary budgets require prices.
+### What a run costs
 
-See [native model configuration](docs/cli.md#native-candidate-models) and the
-[integration work log](docs/native-parity-work-log.md). The tagged compiler installs
-its exact runtime dependency. Earlier dev1 does not support native candidates.
+You pay your provider for every call the compiler makes. With the 280 supplied
+examples in the demo and one candidate model, a run made 860 model calls: 600 to
+the original model and 260 to the candidate. If you don't supply examples, the
+generation model writes them first. More candidates, prompt refinement and routing
+each add calls.
 
-Keys are environment/file references, never command-line values or exported
-credentials. HTTPS verifies certificates and hostnames; a private CA is supported.
-Trusted configuration owns endpoint origins and private-network CIDRs. DNS and
-socket checks block metadata/rebinding, redirects and ambient proxy bypass.
-Explicit loopback HTTP exists for local tests; use TLS for private inference.
+The run's `limits` cap calls, output tokens, wall-clock time and concurrency, and the
+compiler stops cleanly when one is reached. Add `max_cost_usd` to also cap spend; this
+needs prices for every model, as in the OpenAI example. Part of the budget is held
+back for the final held-out comparison, so search cannot use it all. Unknown prices
+are reported as unknown, never as zero.
 
-Local SQLite records every dispatched attempt and cumulative resource exposure.
-Confirmation resources are protected from search. Completed receipts are replayed;
-sent attempts without a receipt remain uncertain and are never automatically
-reissued. Cancellation drains in-flight work. Resume cannot enlarge a run's limits
-or reset spending, and replayed timings are not fresh latency samples. This is a
-single-process local budget, not organization-wide distributed spend enforcement.
+## How it works
 
-New standalone requests use `dataset-v6` synthetic generation. The compiler chooses
-a representative training input, plans batches against the configured generator's
-output allowance with 25% headroom, and freezes the request shape. New preparations
-freeze `generation-plan-v3`: generated rows receive compiler-owned stable identities,
-so a provider's batch-level group label cannot discard unrelated inputs. Received,
-terminal and fully settled singleton truncations can be replaced by fresh independent
-examples within existing attempt, stagnation and resource limits. Exact
-input/holdout exclusion and independent semantic duplicate auditing still precede
-partitioning. The complete plan is checkpointed before generation and reused on
-resume. Historical serialized semantics without `generation_plan_version` retain
-v1 identity and bytes; explicit semantics may select `generation-plan-v1`,
-`generation-plan-v2` or `generation-plan-v3`. A representative that cannot fit
-one output is rejected before calling the provider.
+1. **Build a test set.** Supply inputs with `--examples`, or let a generation model
+   write varied realistic inputs from your example. Inputs are checked against your
+   input schema and optional declared consistency rules before any money is spent.
+   They are then split into training, development and held-out sets. Related inputs
+   stay in the same set.
+2. **Decide what counts as correct.** By default the original call's output on each
+   input is the expected answer, and the compiler first checks that the original
+   gives the same answers when it runs twice. If you provide labeled examples and a
+   metric such as F1 or exact match, those labels are used instead. Open-ended
+   outputs can be graded by a judge model against a rubric.
+3. **Search.** Candidates are screened on growing samples of the training set. With
+   labeled examples, only the leaders advance to larger samples, so weak ones are
+   dropped cheaply. Prompt refinements and routing are proposed from
+   training results only.
+4. **Confirm.** A short list of the best candidates and the original run on the
+   held-out set, which no proposal ever saw. A timing pass compares their latency.
+5. **Report.** Each shortlisted alternative is labeled **not worse** or **worse**
+   than the original, or **unknown** when the evidence can't tell. The report shows
+   paired cost and latency ratios on the same inputs.
 
-`dataset-v7` (with `generation-plan-v4`; each requires the other) is a smaller,
-simpler alternative. It targets 60 training, 20 development and 40 final inputs,
-or half that when inputs are long (over about 1,000 tokens), nested or feed a
-multi-call workflow; `training_target` does not apply. Each generated row names its
-situation in one line, and later batches receive the earlier lines so the model can
-avoid repeats. Only malformed rows and exact or normalized duplicates are removed;
-there is no semantic duplicate audit. Generation stops at the target, after two
-answered waves add nothing new, or at twice the target in attempts. Splits then
-shrink in proportion to the inputs produced, and preparation fails only when there
-are fewer inputs than used splits. A paraphrase can occasionally fall on both sides
-of a split; no step checks for that. Full source
-and labeled inputs remain unchanged; long-input coverage comes from genuine
-measurements, not generated padding. A smaller synthetic exemplar is not evidence
-that long customer inputs were tested. Chunked alternatives still require an actual
-split execution before export eligibility.
+[How compilation works](docs/how-it-works.md) covers each stage in detail, and
+[Reading the report](docs/report.md) explains the output files.
 
-Received truncated answers consume their recorded usage and trigger smaller new
-batches under the existing cumulative limits. V3 replenishes settled singleton
-outliers within those same bounds. V1/v2 stop at the first singleton truncation.
-A singleton without terminal settlement evidence never qualifies for replacement.
-Fresh standalone requests also freeze `task_proof_policy="best-effort-v1"`. For
-labeled tasks with only generated final execution proofs, 80 inputs (16 without
-labeled confirmation) are a target. If the existing generation or audit limits
-leave fewer inputs, the compiler uses the nonempty audited subset and records
-`task_proof` with target, retained count, shortfall and stop reason in progress,
-prepared checkpoints and comparison reports. Labeled training, development and
-confirmation examples, isolation, paired semantic audits and quality gates remain
-unchanged. A partial proof does not imply adequate task quality. No generated row
-is padded to satisfy an input-length target. Empty evidence and fatal or uncertain
-provider/audit failures still stop compilation. Resume restores the actual frozen
-proof count without refilling it. Historical serialized requests without the
-marker retain strict counts and their original identity. Other dataset layouts
-and explicitly supplied input datasets retain their existing behavior.
+### Runs are reproducible
 
-Fresh standalone requests also freeze `input_admission_policy="input-admission-v1"`.
-Generated inputs must satisfy the input schema and optional `spec.input_checks`
-before they enter execution. Checks can verify source span offsets and text,
-unique identifiers, references, counts, scalar comparisons, lengths and decimal
-totals. They reject inconsistent data without rewriting it. Invalid generated
-rows do not discard valid siblings; independent replacements use the existing
-generation attempt and resource limits. Progress records rejected row counts by
-check and reason, and preparation checkpoints retain those diagnostics on resume.
+A request records the version of every compiler behavior it depends on: how data is
+generated, how outputs are scored, how winners are picked. A run keeps those
+behaviors even after you upgrade the compiler, so `resume` replays exactly what was
+started. Improved behaviors ship as new, opt-in versions and never silently change an
+old request. The [request reference](docs/cli.md#optional-behaviors) lists the
+behaviors you can choose.
 
-Supplied `dataset.inputs` and every labeled evaluation input are checked locally
-before evaluator inference or provider calls. Evaluation labels remain unchanged,
-and inference receives no labeled examples under the new policy.
-An invalid row reports a zero-based row index, check ID, reason and declared paths,
-without echoing its contents. Supplied inputs must have nonempty groups, must not
-repeat identical inputs, and must remain separate from evaluation inputs/groups.
-Distinct related rows may share a group. Historical requests without the input
-admission marker keep their previous admission behavior. Input checks remain part
-of the exported execution contract: artifacts with checks require runtime dev5;
-artifacts without checks retain their dev4 minimum reader.
-Known supplied-data layouts are partitioned before evaluator inference, including
-whole-group assignment. If the task's layout must first be inferred, that inference
-can incur cost; the resolved dataset is still checked before workflow execution.
-The `input_admission` summary distinguishes supplied rows, generated attempt slots,
-rejections and retained inputs in checkpoints and final comparison reports. Exports
-include that content-free summary in an optional `evidence.json` sidecar, outside
-the runtime manifest; historical exports without the summary keep one manifest file.
+### Safety and privacy
 
-Sent requests without a response remain uncertain and are never replayed. Failed parallel generation reports its successful siblings before
-stopping. Requests frozen with earlier dataset versions retain their original
-payloads and audit rules; resume does not migrate a run to v6.
+- Run directories contain your prompts, inputs and outputs. They are created
+  private to your user (mode 0700, files 0600). Treat them like customer data.
+- A request that was sent but never answered is never resent, so an interrupted run
+  can't double-charge you.
+- Endpoints must be listed in the model file's network policy. Every resolved address
+  is checked against it; redirects and cloud metadata addresses are refused, and proxy
+  environment variables are ignored.
+- Export strips endpoints, key references and, by default, evaluation examples.
+  Prompts and schemas remain, because the plan needs them.
+- The compiler accounts for one run in one process. It is not an organization-wide
+  spending control.
 
-Run directories contain customer inputs and outputs: keep them private. Directories
-use mode 0700 and files 0600. Export omits endpoints and credentials, and removes
-examples by default where the frozen spec permits it. Prompts and schemas remain
-customer data. See the CLI guide before sharing an artifact.
+## Documentation
 
-## Runtime handoff
+| Guide | Covers |
+| --- | --- |
+| [CLI and file reference](docs/cli.md) | Commands, request and model files, example counts, exit codes, errors |
+| [How compilation works](docs/how-it-works.md) | Each stage, model roles, scoring and selection |
+| [Reading the report](docs/report.md) | `report.json` and `result.json` fields |
+| [Architecture](docs/architecture.md) | Module map, extension points and invariants for contributors |
+| [Releasing](docs/releasing.md) | Maintainer release process and build provenance |
 
-The export's `manifest.json` contains the plan, spec, semantic versions, model
-requirements and integrity hashes. Load it with `seldon_runtime.artifact.Artifact`,
-bind its required model identities to your own async provider transports, and
-execute with new inputs. The [runtime-only test example](tests/runtime_cli_probe.py)
-shows the full handoff against a synthetic loopback endpoint. Use your own verified
-TLS transport for real models. The runtime validates the artifact and capabilities
-without importing the compiler. It does not start an HTTP server for you.
+The compiler is also a library; `seldon_compiler.compile.compile` is the async
+entry point. The [architecture guide](docs/architecture.md#using-the-library)
+shows how to call it with your own provider adapter.
 
-## Development and evidence
+## Related projects
 
-```sh
-python -m pip install '.[search,test]' build
-python -m pytest tests
-python -m build
-python scripts/verify_artifacts.py dist/*
-```
+- [`seldon-runtime`](https://github.com/Deep-Insight-Labs/seldon-runtime) runs exported
+  plans. The compiler depends on an exact runtime version.
+- [Seldon](https://seldon-ai.com) is the hosted service built on this compiler. It adds
+  managed serving behind a stable endpoint, activation and rollback, fallback and a
+  dashboard. The [`seldon-sdk`](https://github.com/Deep-Insight-Labs/seldon-python)
+  CLI connects to it.
 
-Tests cover actual local HTTP/SQLite/runtime compilation, CLI subprocesses,
-protected resources, interruption/replay, malformed providers, credential handling
-and runtime export. External model providers are replaced by deterministic local
-HTTP servers; these checks are not claims of model quality or paid-provider
-qualification. The installed-wheel probe rejects private platform imports and
-editable installs. Public CI runs from an installed distribution outside the
-source checkout. See [security reporting](SECURITY.md).
+## Contributing and support
 
+Bug reports, questions and pull requests are welcome. See [CONTRIBUTING.md](CONTRIBUTING.md).
+Report vulnerabilities privately as described in [SECURITY.md](SECURITY.md).
 
-## Provider adapters
+## License
 
-`LocalTransport` preserves the supplied asynchronous provider's `invoke` method.
-An adapter supplies validated `models` and `network` metadata and the same async
-`invoke(model_id, payload, *, role, operation_id)` contract as `LocalProvider`.
-It must enforce its endpoint and credential authority on every physical dispatch.
-The compiler still owns durable admission, protected resources and receipt replay.
-Changing adapter model/network metadata after transport construction fails before
-provider dispatch; create a new compatible run/configuration instead. This seam
-allows external custody and worker dispatch without copying keys into environment
-variables or bypassing compiler accounting.
-
-## Existing workflow control and output
-
-A Function may declare optional `spec.reference_program`, using the runtime's
-bounded data-only Plan format to describe deterministic processing and conditional
-steps around its saved calls. Each original call appears once with its exact model,
-ID and original request; branches may skip calls. Native/generated reference steps,
-extra paid calls and altered instructions are rejected. The final value satisfies
-`spec.output_schema` and is scored like any replacement.
-
-Reference execution and explicit failure fallback use that complete program.
-Direct model-substitution candidates retain its kernels, bindings and control flow;
-only models and fallback allowance change. Such a substitution remains a direct
-baseline in screening and reports. A changed kernel or route is a workflow change.
-When the field is absent, existing sequential reference behavior and digests remain
-unchanged. Artifacts with a declared reference workflow require runtime dev4, so
-older readers reject them instead of losing their output/control semantics.
-
-Existing conditional source workflows retain their baseline role during compilation.
-Model/prompt tuning that preserves all source routing and deterministic processing
-faces the usual quality, failure and resource checks, without claiming a newly
-learned routing improvement. New predicates, edges, steps or kernel changes still
-require conditional comparator qualification. Prompt-tuned variants remain separate
-from direct model substitutions.
-
-## Native-model kernels (experimental)
-
-Set `"semantics": {"native_kernels": "native-kernels-v1"}` in a request to let
-recipes add span propagation after native span extraction and described options
-for native choice questions. It requires `seldon-runtime` 0.1.1.dev6. Without the
-setting, request identities and candidate lists are unchanged.
+Apache License 2.0; see [LICENSE](LICENSE) and [NOTICE](NOTICE). Releases up to and
+including `0.1.0.dev13` were published under the Elastic License 2.0 and keep that
+license. Third-party notices are in [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md).

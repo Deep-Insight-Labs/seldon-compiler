@@ -13,6 +13,7 @@ from uuid import uuid4
 from pydantic import ValidationError
 
 from .artifact_export import ExportError, export_artifact
+from .cli_messages import EVIDENCE_VALUE_CODES, INPUT_VALUE_CODES, message_for
 from .compile_contract import (
     CompileRequest,
     CompileResult,
@@ -102,13 +103,27 @@ def _validate(request, config):
         request.dataset.inputs,
         policy=request.semantics.input_admission_policy,
     )
+    from .preparation import check_supplied_partition
+
+    try:
+        # Supplied-row counts are a request problem; catch them before any run state.
+        check_supplied_partition(request)
+    except ValueError as exc:
+        raise _Failure(_value_code(exc) or "input_invalid") from None
     try:
         validate_configuration(request, config)
         assert_no_secrets(request.model_dump(mode="json"), config.models)
     except FileError as exc:
         raise _Failure(exc.code) from None
-    except ValueError:
-        raise _Failure("configuration_invalid") from None
+    except ValueError as exc:
+        # validate_configuration raises fixed codes; keep the specific one for the user.
+        raise _Failure(_value_code(exc) or "configuration_invalid") from None
+
+
+def _value_code(exc):
+    """A known fixed code from a plain ValueError, never its free-form text."""
+    code = exc.args[0] if len(exc.args) == 1 else None
+    return code if code in INPUT_VALUE_CODES | EVIDENCE_VALUE_CODES else None
 
 
 def _load_run(directory, config):
@@ -331,24 +346,32 @@ def main(argv=None):
         status = 4 if code in _RESOURCE_CODES else 2 if code in _INPUT_CODES else 3
     except ProviderCallError as exc:
         code, status = exc.code, 3
+        if type(exc.upstream_status) is int:
+            detail = {"upstream_status": exc.upstream_status}
     except ValidationError:
         code, status = "input_invalid", 2
     except Exception as exc:  # noqa: BLE001 - sanitize the CLI process boundary.
-        logging.getLogger(__name__).error(
-            "compiler_execution_failed",
-            extra={
-                "operation": "compiler_execution_failed",
-                "correlation_id": correlation,
-                "error_type": type(exc).__name__,
-            },
-        )
-        code, status = "execution_failed", 3
+        known = _value_code(exc) if type(exc) is ValueError else None
+        if known in EVIDENCE_VALUE_CODES:
+            code, status = known, 4
+        elif known is not None:
+            code, status = known, 2
+        else:
+            logging.getLogger(__name__).error(
+                "compiler_execution_failed",
+                extra={
+                    "operation": "compiler_execution_failed",
+                    "correlation_id": correlation,
+                    "error_type": type(exc).__name__,
+                },
+            )
+            code, status = "execution_failed", 3
     print(
         json.dumps(
             {
                 "status": "failed",
                 "error": code,
-                "message": "The operation did not complete.",
+                "message": message_for(code),
                 "correlation_id": correlation,
                 **({"detail": detail} if detail is not None else {}),
             }

@@ -50,7 +50,7 @@ jobs:
           source = Path.cwd()
           with tempfile.TemporaryDirectory(prefix='compiler-tests-') as raw:
               target = Path(raw)
-              for name in ('tests', 'scripts'):
+              for name in ('tests', 'scripts', 'examples'):
                   shutil.copytree(source / name, target / name)
               env = os.environ.copy()
               env.pop('PYTHONPATH', None)

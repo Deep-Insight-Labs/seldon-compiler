@@ -1,0 +1,21 @@
+name: Feature or compatibility request
+description: Suggest a capability, or report a provider or model that should work.
+labels: [enhancement]
+body:
+  - type: textarea
+    id: problem
+    attributes:
+      label: Problem
+      description: What are you trying to do, and what stops you today?
+    validations:
+      required: true
+  - type: textarea
+    id: proposal
+    attributes:
+      label: Proposal
+      description: What would you like to happen? Alternatives you considered are welcome too.
+  - type: textarea
+    id: context
+    attributes:
+      label: Context
+      description: Task shape (for example classification or extraction), models or servers involved, and scale.

@@ -131,6 +131,25 @@ def _dataset_layout(request, spec):
     return labeled, sizes
 
 
+def check_supplied_partition(request):
+    """Reject an impossible supplied partition before any paid call; no I/O.
+
+    Authored metric/example roles survive evaluator inference, so the supplied rows
+    must exactly fill the frozen layout before anything is spent inferring a rubric.
+    """
+    source = request.spec.model_dump(mode="json", exclude_none=True)
+    if (
+        request.semantics.input_admission_policy is not None
+        and request.dataset.inputs is not None
+        and (
+            not source.get("evaluation_pending")
+            or (request.spec.evaluation and request.spec.evaluation.metric)
+        )
+    ):
+        _labeled, provided_sizes = _dataset_layout(request, request.spec)
+        partition(list(request.dataset.inputs), provided_sizes, request.seed, exact=True)
+
+
 async def prepare(request, transport, state_store, *, on_event=None):
     models = transport.models
     assert_no_secrets(request.model_dump(mode="json"), models.values())
@@ -143,18 +162,7 @@ async def prepare(request, transport, state_store, *, on_event=None):
         policy=request.semantics.input_admission_policy,
     )
     source = request.spec.model_dump(mode="json", exclude_none=True)
-    if (
-        request.semantics.input_admission_policy is not None
-        and request.dataset.inputs is not None
-        and (
-            not source.get("evaluation_pending")
-            or (request.spec.evaluation and request.spec.evaluation.metric)
-        )
-    ):
-        # Authored metric/example roles survive evaluator inference. Reject an
-        # impossible supplied partition before paying to infer its rubric.
-        _labeled, provided_sizes = _dataset_layout(request, request.spec)
-        partition(list(request.dataset.inputs), provided_sizes, request.seed, exact=True)
+    check_supplied_partition(request)
     if inference_required(source):
         if request.roles.evaluator is None:
             raise ValueError("evaluation_model_required")

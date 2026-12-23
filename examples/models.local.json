@@ -1,0 +1,28 @@
+{
+  "version": "compiler-models-v1",
+  "network": {
+    "allowed_origins": ["http://127.0.0.1:11434"],
+    "allow_loopback_http": true,
+    "timeout_seconds": 120
+  },
+  "models": [
+    {
+      "id": "reference",
+      "upstream_model": "llama3.1:8b",
+      "endpoint": "http://127.0.0.1:11434/v1/chat/completions",
+      "protocol": "openai-chat-completions",
+      "capabilities": ["chat", "structured_output"],
+      "context_length": 8192,
+      "max_output_tokens": 2048
+    },
+    {
+      "id": "candidate",
+      "upstream_model": "llama3.2:3b",
+      "endpoint": "http://127.0.0.1:11434/v1/chat/completions",
+      "protocol": "openai-chat-completions",
+      "capabilities": ["chat", "structured_output"],
+      "context_length": 8192,
+      "max_output_tokens": 2048
+    }
+  ]
+}
