@@ -1,0 +1,11 @@
+blank_issues_enabled: true
+contact_links:
+  - name: Questions and discussion
+    url: https://github.com/Deep-Insight-Labs/seldon-compiler/discussions
+    about: Ask questions and share ideas about the compiler, runtime and SDK in one place.
+  - name: Report a security vulnerability
+    url: https://github.com/Deep-Insight-Labs/seldon-compiler/blob/main/SECURITY.md
+    about: Please report vulnerabilities privately, not in a public issue.
+  - name: Hosted Seldon service
+    url: https://seldon-ai.com/contact
+    about: Questions about the hosted service, accounts or billing.

@@ -1,0 +1,42 @@
+{
+  "version": "compiler-models-v1",
+  "network": {
+    "allowed_origins": ["https://api.openai.com"]
+  },
+  "models": [
+    {
+      "id": "reference",
+      "upstream_model": "gpt-5.4",
+      "endpoint": "https://api.openai.com/v1/chat/completions",
+      "protocol": "openai-chat-completions",
+      "capabilities": ["chat", "structured_output"],
+      "param_aliases": {"max_tokens": "max_completion_tokens"},
+      "context_length": 128000,
+      "max_output_tokens": 16384,
+      "credential": {"env": "OPENAI_API_KEY"},
+      "prices": {
+        "input_per_million": "2.50",
+        "output_per_million": "15.00",
+        "source": "OpenAI list price; check https://openai.com/api/pricing before relying on cost figures",
+        "observed_at": "2026-12-01T00:00:00Z"
+      }
+    },
+    {
+      "id": "candidate",
+      "upstream_model": "gpt-5.4-nano",
+      "endpoint": "https://api.openai.com/v1/chat/completions",
+      "protocol": "openai-chat-completions",
+      "capabilities": ["chat", "structured_output"],
+      "param_aliases": {"max_tokens": "max_completion_tokens"},
+      "context_length": 128000,
+      "max_output_tokens": 16384,
+      "credential": {"env": "OPENAI_API_KEY"},
+      "prices": {
+        "input_per_million": "0.20",
+        "output_per_million": "1.25",
+        "source": "OpenAI list price; check https://openai.com/api/pricing before relying on cost figures",
+        "observed_at": "2026-12-01T00:00:00Z"
+      }
+    }
+  ]
+}

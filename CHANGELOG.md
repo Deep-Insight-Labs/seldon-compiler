@@ -1,5 +1,7 @@
 # Changelog
 ## Unreleased
+- Pull requests run a DCO check: every commit needs a `Signed-off-by` trailer
+  matching its author (`git commit -s`), as `CONTRIBUTING.md` asks.
 - `test_waiting_for_a_concurrency_slot_does_not_consume_the_program_deadline`
   failed intermittently in CI: each 0.6 s call had only 0.4 s of slack under a
   1.0 s deadline. It now runs 8 rows of 0.3 s under a 1.5 s deadline, so one call
@@ -20,6 +22,37 @@
   run within the same iteration. Behavior is unchanged.
 - The `strict_schema` module docstring no longer cites an internal document
   that public readers cannot open. Behavior is unchanged.
+- CLI errors now explain themselves. Every failure's `message` is a fixed
+  explanation of its `error` code instead of one generic sentence. It still never
+  contains run data.
+  - Root cause: `_validate` turned every configuration error into
+    `configuration_invalid`, so the specific code was lost.
+  - Root cause: plain `ValueError` codes raised during preparation, such as
+    `insufficient_evidence` and `unexpected_extra_groups`, fell through to
+    `execution_failed` (exit 3).
+  - Known codes are now reported as themselves: exit 2 for request and dataset
+    problems, exit 4 for an evidence shortfall. Unknown exceptions stay opaque.
+  - Provider HTTP failures that reach the CLI add `detail.upstream_status`.
+  - `validate` now checks that supplied `--examples` exactly fill the data sets.
+    Before, a wrong count passed `validate` and failed only after `compile` had
+    created the run directory, so the retry needed a new `--run-dir`.
+  - The `cancelled` and `unresolved_attempt` messages no longer suggest resuming.
+    A run with an in-flight call at cancellation can't be resumed.
+- Add `examples/offline_demo.py`. It runs compile, export and runtime execution
+  against two fake local models, with no API key. CI runs it from the installed
+  package; the CI test step now copies `examples/` beside `tests/` and `scripts/`.
+- Add ready model files for OpenAI (`examples/models.openai.json`) and local
+  OpenAI-compatible servers (`examples/models.local.json`). They replace the
+  placeholder `examples/models.json`.
+- Rewrite the README and `docs/` for new users:
+  - explain each stage conceptually instead of by internal behavior-version names;
+  - add a how-it-works guide, a report guide and a contributor architecture guide;
+  - document how many supplied examples a run needs, every request field and the
+    optional behaviors;
+  - move release steps to `docs/releasing.md`;
+  - move internal engineering work logs out of the public repository.
+- Add `CONTRIBUTING.md`, `CODE_OF_CONDUCT.md`, issue templates and a pull request
+  template.
 ## 0.1.0.dev14 — 2026-12-21
 ### License changed to Apache-2.0
 - The compiler is now open source under the Apache License 2.0, matching
