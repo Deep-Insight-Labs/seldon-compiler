@@ -1,5 +1,7 @@
 # Changelog
 ## Unreleased
+- Pull requests run a DCO check: every commit needs a `Signed-off-by` trailer
+  matching its author (`git commit -s`), as `CONTRIBUTING.md` asks.
 - The `strict_schema` module docstring no longer cites an internal document
   that public readers cannot open. Behavior is unchanged.
 - CLI errors now explain themselves. Every failure's `message` is a fixed
