@@ -1,5 +1,7 @@
 # Changelog
 ## Unreleased
+- The DCO check exempts bot accounts such as Dependabot, which sign off with a
+  different email from their commit email.
 ## 0.1.0.dev15 — 2026-12-23
 - `examples/models.openai.json` prices were checked against OpenAI's pricing page on
   2026-12-23 and now cite its current URL.
