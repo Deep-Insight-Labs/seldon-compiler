@@ -9,6 +9,7 @@ from __future__ import annotations
 
 import math
 from decimal import Decimal
+from itertools import pairwise
 
 from .contracts import digest
 from .feature_catalog import build_catalog
@@ -158,7 +159,7 @@ def _numeric_thresholds(values, benefits):
         regions.setdefault(value, []).append(benefit)
     ordered = sorted(regions)
     candidates = []
-    for low, high in zip(ordered, ordered[1:]):
+    for low, high in pairwise(ordered):
         left = sum(regions[low]) / len(regions[low])
         right = sum(regions[high]) / len(regions[high])
         if left != right:

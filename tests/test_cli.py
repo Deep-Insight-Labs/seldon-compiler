@@ -4,8 +4,9 @@ import json
 import subprocess
 import sys
 
-from seldon_compiler.cli import main
 from test_compile_contract import configuration, request
+
+from seldon_compiler.cli import main
 
 
 def files(tmp_path, function_spec):

@@ -1,6 +1,7 @@
 """Production-valid local comparison input shared by installed CLI journeys."""
 
 from provider_cases import model, policy
+
 from seldon_compiler.compile_contract import CompileRequest, LocalConfiguration
 from seldon_compiler.local_models import SecretReference
 

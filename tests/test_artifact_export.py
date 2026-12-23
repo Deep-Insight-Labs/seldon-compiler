@@ -3,11 +3,12 @@
 import asyncio
 
 import pytest
+from seldon_runtime.artifact import Artifact, RuntimeBinding
+from test_compile_contract import configuration, request
+
 from seldon_compiler.artifact_export import ExportError, export_artifact
 from seldon_compiler.compile_contract import CompiledAlternative, CompileResult
 from seldon_compiler.contracts import Plan, Step, digest
-from seldon_runtime.artifact import Artifact, RuntimeBinding
-from test_compile_contract import configuration, request
 
 
 def result_for(requested, **changes):

@@ -25,9 +25,7 @@ def _revision(value):
         raise ValueError("exact_source_revision_required")
 
 
-def require_on_main(
-    revision: str, *, repository: Path = Path("."), main: str = "origin/main"
-):
+def require_on_main(revision: str, *, repository: Path = Path("."), main: str = "origin/main"):
     """Refuse a release revision that ``main`` does not contain.
 
     Published versions are immutable; a release cut from a feature branch leaves
@@ -71,9 +69,9 @@ def sanitize_sbom(path: Path):
 def _identity(data):
     metadata = BytesParser().parsebytes(data)
     version = metadata.get("Version", "")
-    if metadata.get("Name", "").replace(
-        "_", "-"
-    ) != "seldon-compiler" or not re.fullmatch(r"[a-zA-Z0-9.+_-]+", version):
+    if metadata.get("Name", "").replace("_", "-") != "seldon-compiler" or not re.fullmatch(
+        r"[a-zA-Z0-9.+_-]+", version
+    ):
         raise ValueError("compiler_distribution_required")
     pins = [
         re.fullmatch(r"seldon-runtime\s*==\s*([a-zA-Z0-9.+_-]+)", requirement)
@@ -91,9 +89,7 @@ def provenance(directory: Path, revision: str):
     if len(wheels) != 1 or len(sources) != 1:
         raise ValueError("one_wheel_and_sdist_required")
     with zipfile.ZipFile(wheels[0]) as wheel:
-        names = [
-            name for name in wheel.namelist() if name.endswith(".dist-info/METADATA")
-        ]
+        names = [name for name in wheel.namelist() if name.endswith(".dist-info/METADATA")]
         if len(names) != 1:
             raise ValueError("compiler_metadata_required")
         identity = _identity(wheel.read(names[0]))
@@ -118,10 +114,7 @@ def provenance(directory: Path, revision: str):
         *inventory.get("components", []),
         inventory.get("metadata", {}).get("component", {}),
     ]
-    installed = {
-        item.get("name", "").replace("_", "-"): item.get("version")
-        for item in components
-    }
+    installed = {item.get("name", "").replace("_", "-"): item.get("version") for item in components}
     if (installed.get("seldon-compiler"), installed.get("seldon-runtime")) != identity:
         raise ValueError("sbom_identity_mismatch")
     artifacts = []

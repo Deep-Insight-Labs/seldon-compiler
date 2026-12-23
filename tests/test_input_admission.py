@@ -528,7 +528,7 @@ def test_generated_rejection_counts_survive_prepared_checkpoint_and_resume(
     )
 
     async def scenario():
-        for attempt in range(2):
+        for _attempt in range(2):
             events = []
 
             async def event(value, events=events):
@@ -559,7 +559,7 @@ def test_generated_rejection_counts_survive_prepared_checkpoint_and_resume(
     asyncio.run(scenario())
 
 
-def test_comparison_report_and_export_sidecar_preserve_admission_summary_without_runtime_schema_change(
+def test_comparison_report_and_export_sidecar_preserve_admission_summary_without_runtime_schema_change(  # noqa: E501
     tmp_path, function_spec
 ):
     from test_artifact_export import result_for

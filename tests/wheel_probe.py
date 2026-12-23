@@ -57,11 +57,12 @@ def make_function_spec():
 
 def structural_cases():
     """Run frozen recipe identities from distributable public fixtures."""
+    from seldon_runtime.program_validation import validate_program
+
     from seldon_compiler.contracts import digest
     from seldon_compiler.proposals import proposal_payload
     from seldon_compiler.recipes import predefined
     from seldon_compiler.strict_schema import require_strict_stages
-    from seldon_runtime.program_validation import validate_program
 
     directory = Path(__file__).parent
     recipe_case = runpy.run_path(str(directory / "recipe_cases.py"))["recipe_case"]
@@ -237,6 +238,8 @@ def main():
         "generation_audit",
     } <= set(imported_modules)
 
+    from seldon_runtime.program_validation import validate_program
+
     from seldon_compiler.contracts import Plan, Policy, SearchPreferences, Step
     from seldon_compiler.evaluation import deterministic_assessment, validate_evaluation
     from seldon_compiler.evaluators import evaluate
@@ -246,7 +249,6 @@ def main():
     from seldon_compiler.search import Measurement, candidates, qualify, select_candidate
     from seldon_compiler.selection import SelectionContext
     from seldon_compiler.task_metrics import semantic_key
-    from seldon_runtime.program_validation import validate_program
 
     spec = make_function_spec()
     evaluated_data = spec.model_dump()

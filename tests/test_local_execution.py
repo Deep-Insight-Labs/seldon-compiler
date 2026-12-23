@@ -5,6 +5,7 @@ import asyncio
 import pytest
 from aiohttp import web
 from provider_cases import model, policy, response, server
+
 from seldon_compiler.compile_contract import FrozenSemantics
 from seldon_compiler.contracts import FunctionSpec, Plan, Step
 from seldon_compiler.local_execution import LocalBatch
@@ -165,6 +166,10 @@ def test_waiting_for_a_concurrency_slot_does_not_consume_the_program_deadline(
     earlier implementation started each row's 55 s deadline before the row
     acquired a slot, so queued rows timed out with an in-flight sibling and the run
     stopped on an unresolved attempt.
+
+    The timings keep wide margins on both sides so a slow CI runner cannot flip
+    the result: one call uses a fifth of the deadline, while the queue as a whole
+    takes well over the deadline, so counting queue time would still fail.
     """
     import seldon_compiler.local_execution as local_execution
 
@@ -176,24 +181,39 @@ def test_waiting_for_a_concurrency_slot_does_not_consume_the_program_deadline(
         version="function-plan-v3",
         steps=[Step(id="answer", op="llm", call="classify", model="custom")],
     )
-    examples = [{"input": {"text": f"input {i}"}, "group": f"g{i}"} for i in range(3)]
-    monkeypatch.setattr(local_execution, "PROGRAM_DEADLINE_SECONDS", 1.0)
+    rows, upstream_seconds, deadline_seconds = 8, 0.3, 1.5
+    # One row alone has 1.2 s of slack; the serial queue overruns the deadline by 0.9 s.
+    assert rows * upstream_seconds > deadline_seconds + 0.5
+    assert deadline_seconds > upstream_seconds * 4
+    examples = [{"input": {"text": f"input {i}"}, "group": f"g{i}"} for i in range(rows)]
+    monkeypatch.setattr(local_execution, "PROGRAM_DEADLINE_SECONDS", deadline_seconds)
 
     async def scenario():
         async def handler(request):
-            await asyncio.sleep(0.6)
+            await asyncio.sleep(upstream_seconds)
             return web.json_response(response({"category": "answer"}))
 
         async with server(handler) as endpoint:
             target = model(endpoint)
             provider = LocalProvider([target], policy(endpoint, allow_loopback_http=True))
-            limits = RunLimits(max_calls=8, max_output_tokens=512, max_seconds=60, max_concurrency=1)
+            limits = RunLimits(
+                max_calls=16, max_output_tokens=1024, max_seconds=60, max_concurrency=1
+            )
             async with LocalRunStore(tmp_path / "run", identity="b" * 64, limits=limits) as state:
                 batch = LocalBatch(
-                    spec, LocalTransport(provider, state), state, FrozenSemantics(), {"custom": target}
+                    spec,
+                    LocalTransport(provider, state),
+                    state,
+                    FrozenSemantics(),
+                    {"custom": target},
                 )
                 await batch.ensure(
-                    plan, examples, "search:1", timing=False, existing_only=False, terminal_jobs=None
+                    plan,
+                    examples,
+                    "search:1",
+                    timing=False,
+                    existing_only=False,
+                    terminal_jobs=None,
                 )
                 results = await asyncio.gather(
                     *(
@@ -203,7 +223,7 @@ def test_waiting_for_a_concurrency_slot_does_not_consume_the_program_deadline(
                         for e in examples
                     )
                 )
-                assert [r[0].output for r in results] == [{"category": "answer"}] * 3
+                assert [r[0].output for r in results] == [{"category": "answer"}] * rows
                 assert (await state.usage()).unresolved_attempts == 0
 
     asyncio.run(scenario())

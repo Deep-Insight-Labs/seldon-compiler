@@ -151,7 +151,18 @@ def build_catalog(rows, input_schema=None, *, excluded=()):
         groups = len({row.get("group") for row in rows})
         distinct = len({repr(v) for v in present.values()})
 
-        def make(kind, operators=(), reason=None, *, keep=()):
+        def make(
+            kind,
+            operators=(),
+            reason=None,
+            *,
+            keep=(),
+            pointer=pointer,
+            provenance=provenance,
+            coverage=coverage,
+            distinct=distinct,
+            groups=groups,
+        ):
             return Feature(
                 pointer=pointer,
                 kind=kind,

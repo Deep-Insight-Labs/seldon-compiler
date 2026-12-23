@@ -2,6 +2,8 @@
 
 import pytest
 from pydantic import ValidationError
+from seldon_runtime.program_validation import validate_program
+
 from seldon_compiler.contracts import EvaluationFunction, Plan, Policy, SearchPreferences, Step
 from seldon_compiler.search import (
     archive_frontier,
@@ -12,7 +14,6 @@ from seldon_compiler.search import (
     task_comparable,
 )
 from seldon_compiler.task_metrics import evaluate_task
-from seldon_runtime.program_validation import validate_program
 
 
 def test_measured_tradeoffs_choose_by_objective_without_discarding_alternatives(measurement):

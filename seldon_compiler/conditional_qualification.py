@@ -168,7 +168,7 @@ def qualify(
         reasons.append("route_isolates_few_groups")
         return record
     comparator_tasks = {}
-    for step, baseline in baselines.items():
+    for baseline in baselines.values():
         task = _dev(measurements.get(baseline.digest))
         if task is None or task.get("cohort") != candidate.get("cohort"):
             record["state"] = "incomplete_comparators"

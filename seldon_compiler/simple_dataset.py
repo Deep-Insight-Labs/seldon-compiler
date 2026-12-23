@@ -90,7 +90,9 @@ def scaled_sizes(sizes, available):
     if available < minimum_rows(sizes):
         raise ValueError("insufficient_evidence")
     shares = [size * available / total for size in sizes]
-    result = [max(1, math.floor(share)) if size else 0 for size, share in zip(sizes, shares)]
+    result = [
+        max(1, math.floor(share)) if size else 0 for size, share in zip(sizes, shares, strict=True)
+    ]
     while sum(result) > available:
         # Only possible after the one-row floor; take from the largest split.
         index = max((i for i, n in enumerate(result) if n > 1), key=lambda i: (result[i], -i))

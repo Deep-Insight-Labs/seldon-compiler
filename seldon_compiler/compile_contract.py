@@ -85,9 +85,7 @@ class FrozenSemantics(_Contract):
     conditional_workflows_enabled: Literal[True] = True
     generation_version: Literal[
         "dataset-v3", "dataset-v4", "dataset-v5", "dataset-v6", "dataset-v7"
-    ] = (
-        "dataset-v6"
-    )
+    ] = "dataset-v6"
     # Absent on historical serialized requests: preserve their digest and v1 replay.
     generation_plan_version: (
         Literal[

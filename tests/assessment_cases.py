@@ -6,7 +6,7 @@ from seldon_compiler.contracts import FunctionSpec
 
 
 def cases():
-    for name, semantics, options in [
+    yield from [
         ("legacy", None, {"legacy": True}),
         ("independent_v1", None, {}),
         ("independent_v2", "evaluation-semantics-v2", {}),
@@ -25,8 +25,7 @@ def cases():
             "evaluation-semantics-v2",
             {"result": {"scores": ["not_applicable_to_output_contract"], "feedback": "N/A"}},
         ),
-    ]:
-        yield name, semantics, options
+    ]
 
 
 def spec_for(options):
