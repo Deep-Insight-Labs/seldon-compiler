@@ -1,5 +1,6 @@
 # Changelog
 ## Unreleased
+## 0.1.0.dev15 — 2026-12-23
 - Pull requests run a DCO check: every commit needs a `Signed-off-by` trailer
   matching its author (`git commit -s`), as `CONTRIBUTING.md` asks.
 - `test_waiting_for_a_concurrency_slot_does_not_consume_the_program_deadline`
