@@ -1,6 +1,6 @@
 <svg xmlns="http://www.w3.org/2000/svg" width="1060" height="560" viewBox="0 0 1060 560" role="img" aria-labelledby="title desc">
   <title id="title">One Seldon Compiler run</title>
-  <desc id="desc">Your call and test inputs are split into training, development and held-out sets. Search builds a space of up to 64 typed plans, screens them on 32, 80 and 160 training inputs, optionally improves them, and ranks and freezes a shortlist of up to four. Only then do the held-out inputs run, to confirm and label each alternative against the original. The chosen plan is exported as data and run by seldon-runtime in your application.</desc>
+  <desc id="desc">Your call and test inputs are split into training, development and held-out sets. Search builds a bounded space of typed plans, screens them on growing rounds of training inputs, optionally improves them, and ranks and freezes a small shortlist. Only then do the held-out inputs run, to confirm and label each alternative against the original. The chosen plan is exported as data and run by seldon-runtime in your application.</desc>
   <defs>
     <marker id="arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
       <path d="M0,0 L10,5 L0,10 z" fill="#6a6357"/>
@@ -59,17 +59,17 @@
   <!-- Search -->
   <rect x="24" y="176" width="220" height="136" rx="6" class="box"/>
   <text x="40" y="204" class="title">Candidate space</text>
-  <text x="40" y="228" class="line">Up to 64 typed plans</text>
+  <text x="40" y="228" class="line">A bounded set of typed plans</text>
   <text x="40" y="248" class="line">Model swaps, code shortcuts</text>
   <text x="40" y="268" class="line">Task recipes, chunking</text>
   <text x="40" y="288" class="line">Proposed programs</text>
 
   <rect x="284" y="176" width="220" height="136" rx="6" class="box"/>
   <text x="300" y="204" class="title">Screen</text>
-  <text x="300" y="228" class="line">32 → 80 → 160 inputs</text>
+  <text x="300" y="228" class="line">Growing rounds of inputs</text>
   <text x="300" y="248" class="line">SMAC picks when budget</text>
   <text x="300" y="268" class="line">can't cover everything</text>
-  <text x="300" y="288" class="line">With labels, top 8 advance</text>
+  <text x="300" y="288" class="line">With labels, the best advance</text>
 
   <rect x="544" y="176" width="220" height="136" rx="6" class="box"/>
   <text x="560" y="204" class="title">Improve (optional)</text>
@@ -82,7 +82,7 @@
   <text x="820" y="204" class="title">Rank and freeze</text>
   <text x="820" y="228" class="line">Quality first</text>
   <text x="820" y="248" class="line">Ties: cost, latency, calls</text>
-  <text x="820" y="268" class="line">Shortlist of up to 4</text>
+  <text x="820" y="268" class="line">A small shortlist</text>
 
   <path d="M244,244 H278" class="flow" marker-end="url(#arrow)"/>
   <path d="M504,244 H538" class="flow" marker-end="url(#arrow)"/>
@@ -116,5 +116,5 @@
   <path d="M544,440 H510" class="flow" marker-end="url(#arrow)"/>
   <path d="M284,440 H250" class="flow" marker-end="url(#arrow)"/>
 
-  <text x="24" y="528" class="note">Before search starts, up to half the remaining budget is set aside for confirmation. The shortlist is frozen before any held-out input runs.</text>
+  <text x="24" y="528" class="note">Before search starts, part of the budget is set aside for confirmation. The shortlist is frozen before any held-out input runs.</text>
 </svg>
