@@ -1,5 +1,14 @@
 # Changelog
 ## Unreleased
+- Document the optimizer end to end. `docs/how-it-works.md` opens with a diagram
+  (`docs/images/compile-run.svg`) and simplified pseudocode for a whole run and for
+  the candidate scheduler, and the README's "How it works" shows the same diagram.
+  The guide described confirmation before selection, which suggested held-out
+  results pick the winner. In the code the shortlist is chosen from search and
+  development results and frozen before any held-out input runs, so the sections
+  are now ordered select, confirm, label. The routing step also states that a
+  router must beat a mix of its two routes as well as each route alone. Behavior is
+  unchanged.
 - The DCO check exempts bot accounts such as Dependabot, which sign off with a
   different email from their commit email.
 ## 0.1.0.dev15 — 2026-12-23

@@ -1,0 +1,120 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1060" height="560" viewBox="0 0 1060 560" role="img" aria-labelledby="title desc">
+  <title id="title">One Seldon Compiler run</title>
+  <desc id="desc">Your call and test inputs are split into training, development and held-out sets. Search builds a space of up to 64 typed plans, screens them on 32, 80 and 160 training inputs, optionally improves them, and ranks and freezes a shortlist of up to four. Only then do the held-out inputs run, to confirm and label each alternative against the original. The chosen plan is exported as data and run by seldon-runtime in your application.</desc>
+  <defs>
+    <marker id="arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+      <path d="M0,0 L10,5 L0,10 z" fill="#6a6357"/>
+    </marker>
+    <marker id="arrow-accent" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+      <path d="M0,0 L10,5 L0,10 z" fill="#0a6b78"/>
+    </marker>
+    <style>
+      text { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Helvetica, Arial, sans-serif; fill: #17150f; }
+      .title { font-size: 15px; font-weight: 600; }
+      .line { font-size: 13px; fill: #4a453c; }
+      .mono { font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; font-size: 12.5px; fill: #17150f; }
+      .note { font-size: 13px; fill: #6a6357; }
+      .label { font-size: 12px; fill: #6a6357; }
+      .accent { fill: #0a6b78; }
+      .box { fill: #fffdf9; stroke: #c9c1b3; stroke-width: 1; }
+      .sealed { fill: #e3efed; stroke: #0a6b78; stroke-width: 1.5; stroke-dasharray: 5 4; }
+      .confirm { fill: #e3efed; stroke: #0a6b78; stroke-width: 1.5; }
+      .flow { fill: none; stroke: #6a6357; stroke-width: 1.5; }
+      .held { fill: none; stroke: #0a6b78; stroke-width: 1.5; stroke-dasharray: 5 4; }
+    </style>
+  </defs>
+
+  <rect x="0.5" y="0.5" width="1059" height="559" rx="12" fill="#faf8f4" stroke="#e3ddd2"/>
+  <text x="24" y="34" class="title">One compile run</text>
+
+  <!-- Data -->
+  <rect x="24" y="56" width="200" height="64" rx="6" class="box"/>
+  <text x="40" y="84" class="title">Your existing call</text>
+  <text x="40" y="104" class="line">the reference</text>
+
+  <rect x="262" y="56" width="200" height="64" rx="6" class="box"/>
+  <text x="278" y="84" class="title">Test inputs</text>
+  <text x="278" y="104" class="line">supplied or generated</text>
+
+  <path d="M462,88 H514" class="flow" marker-end="url(#arrow)"/>
+  <text x="469" y="80" class="label">split</text>
+
+  <rect x="520" y="56" width="140" height="64" rx="6" class="box"/>
+  <text x="536" y="84" class="title">Training</text>
+  <text x="536" y="104" class="line">search</text>
+
+  <rect x="676" y="56" width="150" height="64" rx="6" class="box"/>
+  <text x="692" y="84" class="title">Development</text>
+  <text x="692" y="104" class="line">compare, qualify</text>
+
+  <rect x="842" y="56" width="170" height="64" rx="6" class="sealed"/>
+  <text x="858" y="84" class="title accent">Held-out</text>
+  <text x="858" y="104" class="line">sealed until confirmation</text>
+
+  <!-- Data into search -->
+  <path d="M124,120 V170" class="flow" marker-end="url(#arrow)"/>
+  <path d="M560,120 V146 H440 V170" class="flow" marker-end="url(#arrow)"/>
+  <path d="M720,120 V170" class="flow" marker-end="url(#arrow)"/>
+
+  <!-- Search -->
+  <rect x="24" y="176" width="220" height="136" rx="6" class="box"/>
+  <text x="40" y="204" class="title">Candidate space</text>
+  <text x="40" y="228" class="line">Up to 64 typed plans</text>
+  <text x="40" y="248" class="line">Model swaps, code shortcuts</text>
+  <text x="40" y="268" class="line">Task recipes, chunking</text>
+  <text x="40" y="288" class="line">Proposed programs</text>
+
+  <rect x="284" y="176" width="220" height="136" rx="6" class="box"/>
+  <text x="300" y="204" class="title">Screen</text>
+  <text x="300" y="228" class="line">32 → 80 → 160 inputs</text>
+  <text x="300" y="248" class="line">SMAC picks when budget</text>
+  <text x="300" y="268" class="line">can't cover everything</text>
+  <text x="300" y="288" class="line">With labels, top 8 advance</text>
+
+  <rect x="544" y="176" width="220" height="136" rx="6" class="box"/>
+  <text x="560" y="204" class="title">Improve (optional)</text>
+  <text x="560" y="228" class="line">GEPA instruction edits</text>
+  <text x="560" y="248" class="line">Reflection on failures</text>
+  <text x="560" y="268" class="line">Routers, kept only if</text>
+  <text x="560" y="288" class="line">they win on development</text>
+
+  <rect x="804" y="176" width="208" height="136" rx="6" class="box"/>
+  <text x="820" y="204" class="title">Rank and freeze</text>
+  <text x="820" y="228" class="line">Quality first</text>
+  <text x="820" y="248" class="line">Ties: cost, latency, calls</text>
+  <text x="820" y="268" class="line">Shortlist of up to 4</text>
+
+  <path d="M244,244 H278" class="flow" marker-end="url(#arrow)"/>
+  <path d="M504,244 H538" class="flow" marker-end="url(#arrow)"/>
+  <path d="M764,244 H798" class="flow" marker-end="url(#arrow)"/>
+
+  <!-- Confirmation and export -->
+  <path d="M908,312 V386" class="flow" marker-end="url(#arrow)"/>
+  <path d="M1012,88 H1040 V440 H1018" class="held" marker-end="url(#arrow-accent)"/>
+
+  <rect x="804" y="392" width="208" height="96" rx="6" class="confirm"/>
+  <text x="820" y="420" class="title accent">Confirm on held-out</text>
+  <text x="820" y="444" class="line">Shortlist and reference,</text>
+  <text x="820" y="464" class="line">then a timing pass</text>
+
+  <rect x="544" y="392" width="220" height="96" rx="6" class="box"/>
+  <text x="560" y="420" class="title">Label vs. reference</text>
+  <text x="560" y="446" class="mono">not_worse · worse</text>
+  <text x="560" y="466" class="mono">unknown</text>
+
+  <rect x="284" y="392" width="220" height="96" rx="6" class="box"/>
+  <text x="300" y="420" class="title">Export the plan</text>
+  <text x="300" y="444" class="line">Data only: no code,</text>
+  <text x="300" y="464" class="line">endpoints or keys</text>
+
+  <rect x="24" y="392" width="220" height="96" rx="6" class="box"/>
+  <text x="40" y="420" class="title">seldon-runtime</text>
+  <text x="40" y="444" class="line">Runs the plan in your app</text>
+  <text x="40" y="464" class="line">Original call as fallback</text>
+
+  <path d="M804,440 H770" class="flow" marker-end="url(#arrow)"/>
+  <path d="M544,440 H510" class="flow" marker-end="url(#arrow)"/>
+  <path d="M284,440 H250" class="flow" marker-end="url(#arrow)"/>
+
+  <text x="24" y="528" class="note">Before search starts, up to half the remaining budget is set aside for confirmation. The shortlist is frozen before any held-out input runs.</text>
+</svg>

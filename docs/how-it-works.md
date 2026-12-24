@@ -5,6 +5,95 @@ answers your existing LLM call produces, with evidence that quality holds? This 
 walks through the stages of a run. The [CLI reference](cli.md) has the field-level
 details.
 
+## Overview
+
+![One compile run: inputs are split into training, development and held-out sets; search builds, screens and improves candidates on training and development data; a frozen shortlist is confirmed on the held-out set and the chosen plan is exported to seldon-runtime](images/compile-run.svg)
+
+In simplified pseudocode, one run looks like this. Each stage is described in the
+numbered sections below.
+
+```python
+def compile(reference, models, labels=None, budget):
+    # 1. Build the test set
+    rows = supplied_inputs or generate(reference,
+        families=[ordinary, empty, ambiguous, negative, conflicting])
+    train, dev, held_out = split_by_group(rows)  # held_out stays sealed
+
+    # 2. Decide what counts as correct
+    key = labels or reference_outputs(rows)
+    reliable = True
+    if not labels and not declared_checks_or_judge:
+        if self_agreement(reference, train[:20]) < 0.95:
+            reliable = False  # search continues; the run ends partial
+
+    # 3. Generate candidates (typed plans, never executable code)
+    space = dedupe([reference]
+        + model_swaps(reference, candidate_models[:3])
+        + deterministic_shortcuts(reference)   # copy or parse an input,
+                                               # sum an earlier call's output
+        + recipes_for(reference.output_schema) # span grounding, catalog linking,
+    )[:64]                                     # choice, GLiNER2, chunk-and-merge
+
+    reserve(budget, for_confirmation="up to half")
+    if construction_model:
+        space = dedupe(space + typed_plans(construction_model.propose()))[:64]
+
+    # 4. Search
+    for n in (32, 80, 160):                    # nested training screens
+        for plan in schedule(space, train[:n]):
+            history += measure(plan, train[:n])  # cached per program and input
+        if labels:
+            space = top(history, 8) + model_swaps + native_single_steps
+
+    if gepa and reflection_model and reliable:
+        space += gepa_refine(best_two(history))  # edits instructions only
+    if reflection_model:
+        space += reflect(failures_in(train))     # at most 30% of max_cost_usd
+        if labels:
+            space += routers(cheap, strong, train, cross_fitted=True)
+    if labels:
+        history += measure(contenders, dev)      # a router must beat each route
+                                                 # and their mix on dev
+
+    # 5. Select and freeze the shortlist (no held-out data yet)
+    ranked = rank(history)                     # quality first; ties broken by
+                                               # cost, latency, fewer calls
+    shortlist = [ranked[0], best_model_swap, cheapest, fastest]  # up to 4
+
+    # 6. Confirm on the held-out set; this never reselects
+    measure(shortlist + [reference], held_out)
+    timing_pass(shortlist, reference)
+
+    # 7. Label each alternative against the reference
+    for c in shortlist:
+        if labels:
+            ci = paired_group_bootstrap(c, reference, held_out, level=0.95)
+            c.label = ("unknown" if ci is None
+                       else "worse" if ci.upper < 0
+                       else "not_worse")
+        else:
+            c.label = "not_worse" if same_inputs(c, reference) else "unknown"
+    return shortlist
+```
+
+When the budget can't cover a whole screen, `schedule` picks candidates one at a
+time:
+
+```python
+def next_candidate(remaining, done, usable):
+    if not reliable:
+        return remaining[0]                 # fixed order
+    if len(done) % 5 == 4:
+        return seeded_random(remaining)     # exploration
+    if len(usable) < 4:
+        return remaining[0]                 # warm start
+    forest = fit_random_forest(features(done), outcomes(done))
+    return argmax(expected_utility(forest, affordable(remaining)))
+```
+
+The sketch leaves out budgets, checkpoints, judge calibration and chunked-input
+checks; those are covered below.
+
 ## The pieces
 
 - **The original call** (the *reference*) is your existing request: up to three chat
@@ -140,26 +229,13 @@ Then optional improvement steps run:
 - **Routing.** With labeled examples, the compiler can build a program that decides
   per input between a cheap route and a stronger one, using simple typed features of
   the input. The routing rule is fitted on training data with cross-validation. It
-  must then show on development data that it beats each route used alone. Otherwise
-  it is discarded.
+  must then show on development data that it beats each route used alone, and a mix
+  of the two routes in the same proportions. Otherwise it is discarded.
 
-## 5. Confirm and time
+## 5. Select the shortlist
 
-Up to four programs are shortlisted:
-
-- the best overall;
-- the best direct model substitution;
-- the cheapest;
-- the fastest.
-
-They and the original then run on the held-out set. Before search, up to half of the
-remaining budget was set aside for this step, so it usually finishes; if it doesn't,
-the run ends partial. A timing pass then
-measures latency. By default it is one parallel pass over 20 inputs, comparing the
-best alternative with the original. With a latency objective or latency limits, it is
-three serial passes across the shortlist, in rotating order.
-
-## 6. Select and report
+Selection uses search and development results only. The shortlist is saved before
+any held-out input runs, and the held-out results never change it.
 
 The original is excluded from selection, along with any candidate identical to it.
 Remaining candidates are ranked within the group that was measured on the same
@@ -173,6 +249,27 @@ inputs:
 
 Candidates that miss your preferences come after those that meet them. Candidates
 shown to be worse always come last.
+
+The shortlist has up to four slots:
+
+- the top-ranked candidate;
+- the best direct model substitution;
+- the cheapest;
+- the fastest.
+
+When one program fills more than one slot, the next candidates in the ranking take
+the remaining slots.
+
+## 6. Confirm and time
+
+The shortlist and the original run on the held-out set. Before search, up to half of
+the remaining budget was set aside for this step, so it usually finishes; if it
+doesn't, the run ends partial. A timing pass then measures latency. By default it is
+one parallel pass over 20 inputs, comparing the best alternative with the original.
+With a latency objective or latency limits, it is three serial passes across the
+shortlist, in rotating order.
+
+## 7. Label and report
 
 Each shortlisted alternative gets a quality label relative to the original:
 

@@ -63,7 +63,7 @@ Read it top-down:
    - its `program` (the plan);
    - `deployment_eligible`, which says whether `export` will accept it;
    - `quality_relative_to_reference`: `not_worse`, `worse` or `unknown`. See
-     [How compilation works](how-it-works.md#6-select-and-report).
+     [How compilation works](how-it-works.md#7-label-and-report).
 3. **`report.candidate` and `report.reference`** describe each program:
    - `samples`, `passed` and `quality`: the number of inputs scored, the number that
      passed, and the pass rate or metric;

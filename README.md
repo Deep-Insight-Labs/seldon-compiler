@@ -177,6 +177,8 @@ are reported as unknown, never as zero.
 
 ## How it works
 
+![One compile run: inputs are split into training, development and held-out sets; search builds, screens and improves candidates on training and development data; a frozen shortlist is confirmed on the held-out set and the chosen plan is exported to seldon-runtime](https://raw.githubusercontent.com/Deep-Insight-Labs/seldon-compiler/main/docs/images/compile-run.svg)
+
 1. **Build a test set.** Supply inputs with `--examples`, or let a generation model
    write varied realistic inputs from your example. Inputs are checked against your
    input schema and optional declared consistency rules before any money is spent.
@@ -191,14 +193,16 @@ are reported as unknown, never as zero.
    labeled examples, only the leaders advance to larger samples, so weak ones are
    dropped cheaply. Prompt refinements and routing are proposed from
    training results only.
-4. **Confirm.** A short list of the best candidates and the original run on the
-   held-out set, which no proposal ever saw. A timing pass compares their latency.
+4. **Confirm.** A shortlist of up to four candidates is chosen from search results
+   and frozen. The shortlist and the original then run on the held-out set, which no
+   proposal ever saw. A timing pass compares their latency.
 5. **Report.** Each shortlisted alternative is labeled **not worse** or **worse**
    than the original, or **unknown** when the evidence can't tell. The report shows
    paired cost and latency ratios on the same inputs.
 
-[How compilation works](docs/how-it-works.md) covers each stage in detail, and
-[Reading the report](docs/report.md) explains the output files.
+[How compilation works](docs/how-it-works.md) has pseudocode for a whole run and
+covers each stage in detail, and [Reading the report](docs/report.md) explains the
+output files.
 
 ### Runs are reproducible
 
