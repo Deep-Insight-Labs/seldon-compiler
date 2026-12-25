@@ -82,11 +82,11 @@ time:
 ```python
 def next_candidate(remaining, done, usable):
     if not reliable:
-        return remaining[0]                 # fixed order
+        return remaining[0]  # fixed order
     if len(done) % 5 == 4:
-        return seeded_random(remaining)     # exploration
+        return seeded_random(remaining)  # exploration
     if len(usable) < 4:
-        return remaining[0]                 # warm start
+        return remaining[0]  # warm start
     forest = fit_random_forest(features(done), outcomes(done))
     return argmax(expected_utility(forest, affordable(remaining)))
 ```
