@@ -1,0 +1,115 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1060" height="1185" viewBox="0 0 1060 1185" role="img" aria-labelledby="title desc">
+  <title id="title">The Seldon Compiler algorithm</title>
+  <desc id="desc">Pseudocode for one compile run (Algorithm 1) and for choosing the next candidate to measure when the budget cannot cover a screen (Algorithm 2).</desc>
+  <defs><style>
+      text { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Helvetica, Arial, sans-serif; fill: #17150f; }
+      .title { font-size: 15px; font-weight: 600; }
+      .caption { font-size: 15px; }
+      .line { font-size: 14px; fill: #17150f; }
+      .num { font-size: 12px; fill: #6a6357; font-variant-numeric: tabular-nums; }
+      .kw { font-weight: 700; }
+      .fn { fill: #0a6b78; font-weight: 600; }
+      .var { font-style: italic; }
+      .sub { font-size: 10.5px; font-style: italic; }
+      .mono { font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; font-size: 13px; }
+      .cm { fill: #6a6357; font-style: italic; }
+      .box { fill: #fffdf9; stroke: #c9c1b3; stroke-width: 1; }
+      .rule { stroke: #c9c1b3; stroke-width: 1; }
+      .guide { stroke: #e3ddd2; stroke-width: 1; }
+      .note { font-size: 13px; fill: #6a6357; }
+    </style></defs>
+  <rect x="0.5" y="0.5" width="1059" height="1184" rx="12" fill="#faf8f4" stroke="#e3ddd2"/>
+  <text x="24" y="34" class="title">The compile algorithm</text>
+  <rect x="24" y="56" width="1012" height="787" rx="6" class="box"/>
+  <text x="44" y="86" class="caption" xml:space="preserve"><tspan class="kw">Algorithm 1</tspan><tspan>  </tspan><tspan class="fn">Compile</tspan><tspan>(</tspan><tspan class="var">R</tspan><tspan>, </tspan><tspan class="var">M</tspan><tspan>, </tspan><tspan class="var">L</tspan><tspan>, </tspan><tspan class="var">B</tspan><tspan>)</tspan></text>
+  <line x1="24" y1="100" x2="1036" y2="100" class="rule"/>
+  <text x="44" y="123" class="line" xml:space="preserve"><tspan class="kw">Input:</tspan><tspan> reference call </tspan><tspan class="var">R</tspan><tspan>, candidate models </tspan><tspan class="var">M</tspan><tspan>, optional labels </tspan><tspan class="var">L</tspan><tspan>, budget </tspan><tspan class="var">B</tspan></text>
+  <text x="44" y="146" class="line" xml:space="preserve"><tspan class="kw">Output:</tspan><tspan> shortlist </tspan><tspan class="var">S</tspan><tspan>, each alternative labeled against </tspan><tspan class="var">R</tspan></text>
+  <text x="44" y="169" class="line" xml:space="preserve"><tspan class="kw">Parameters:</tspan><tspan> screen sizes </tspan><tspan class="var">n</tspan><tspan class="sub" dy="4">1</tspan><tspan dy="-4"> &lt; … &lt; </tspan><tspan class="var">n</tspan><tspan class="sub" dy="4">m</tspan><tspan dy="-4">, space cap </tspan><tspan class="var">N</tspan><tspan>, promotion count </tspan><tspan class="var">k</tspan><tspan>, agreement threshold </tspan><tspan class="var">τ</tspan><tspan>,</tspan></text>
+  <text x="44" y="192" class="line" xml:space="preserve"><tspan>        confirmation share </tspan><tspan class="var">ρ</tspan><tspan>, feedback share </tspan><tspan class="var">φ</tspan><tspan>, confidence level 1 − </tspan><tspan class="var">α</tspan></text>
+  <line x1="24" y1="204" x2="1036" y2="204" class="rule"/>
+  <text x="62" y="229" class="num" text-anchor="end">1</text>
+  <text x="82" y="229" class="line" xml:space="preserve"><tspan class="var">D</tspan><tspan> ← supplied inputs, or </tspan><tspan class="fn">Generate</tspan><tspan>(</tspan><tspan class="var">R</tspan><tspan>) across input families</tspan></text>
+  <text x="62" y="252" class="num" text-anchor="end">2</text>
+  <text x="82" y="252" class="line" xml:space="preserve"><tspan>(</tspan><tspan class="var">D</tspan><tspan class="sub" dy="4">train</tspan><tspan dy="-4">, </tspan><tspan class="var">D</tspan><tspan class="sub" dy="4">dev</tspan><tspan dy="-4">, </tspan><tspan class="var">D</tspan><tspan class="sub" dy="4">held</tspan><tspan dy="-4">) ← </tspan><tspan class="fn">SplitByGroup</tspan><tspan>(</tspan><tspan class="var">D</tspan><tspan>)    </tspan><tspan class="cm">▷ held-out set stays sealed until line 21</tspan></text>
+  <text x="62" y="275" class="num" text-anchor="end">3</text>
+  <text x="82" y="275" class="line" xml:space="preserve"><tspan class="var">reliable</tspan><tspan> ← </tspan><tspan class="kw">true</tspan></text>
+  <text x="62" y="298" class="num" text-anchor="end">4</text>
+  <text x="82" y="298" class="line" xml:space="preserve"><tspan class="kw">if</tspan><tspan> </tspan><tspan class="var">L</tspan><tspan> ≠ ∅ </tspan><tspan class="kw">then</tspan><tspan> </tspan><tspan class="var">K</tspan><tspan> ← </tspan><tspan class="var">L</tspan></text>
+  <text x="62" y="321" class="num" text-anchor="end">5</text>
+  <text x="82" y="321" class="line" xml:space="preserve"><tspan class="kw">else</tspan></text>
+  <text x="62" y="344" class="num" text-anchor="end">6</text>
+  <text x="108" y="344" class="line" xml:space="preserve"><tspan class="var">K</tspan><tspan> ← </tspan><tspan class="fn">Outputs</tspan><tspan>(</tspan><tspan class="var">R</tspan><tspan>, </tspan><tspan class="var">D</tspan><tspan>)</tspan></text>
+  <line x1="86" y1="328" x2="86" y2="351" class="guide"/>
+  <text x="62" y="367" class="num" text-anchor="end">7</text>
+  <text x="108" y="367" class="line" xml:space="preserve"><tspan class="kw">if</tspan><tspan> no checks are declared </tspan><tspan class="kw">and</tspan><tspan> </tspan><tspan class="fn">SelfAgreement</tspan><tspan>(</tspan><tspan class="var">R</tspan><tspan>, </tspan><tspan class="var">D</tspan><tspan class="sub" dy="4">train</tspan><tspan dy="-4">) &lt; </tspan><tspan class="var">τ</tspan><tspan> </tspan><tspan class="kw">then</tspan><tspan> </tspan><tspan class="var">reliable</tspan><tspan> ← </tspan><tspan class="kw">false</tspan></text>
+  <line x1="86" y1="351" x2="86" y2="374" class="guide"/>
+  <text x="62" y="390" class="num" text-anchor="end">8</text>
+  <text x="82" y="390" class="line" xml:space="preserve"><tspan class="var">P</tspan><tspan> ← </tspan><tspan class="fn">Dedupe</tspan><tspan>({</tspan><tspan class="var">R</tspan><tspan>} ∪ </tspan><tspan class="fn">Swaps</tspan><tspan>(</tspan><tspan class="var">R</tspan><tspan>, </tspan><tspan class="var">M</tspan><tspan>) ∪ </tspan><tspan class="fn">Shortcuts</tspan><tspan>(</tspan><tspan class="var">R</tspan><tspan>) ∪ </tspan><tspan class="fn">Recipes</tspan><tspan>(</tspan><tspan class="var">R</tspan><tspan>)), keeping at most </tspan><tspan class="var">N</tspan><tspan> plans</tspan></text>
+  <text x="62" y="413" class="num" text-anchor="end">9</text>
+  <text x="82" y="413" class="line" xml:space="preserve"><tspan class="fn">Reserve</tspan><tspan>(</tspan><tspan class="var">ρ</tspan><tspan> · </tspan><tspan class="var">B</tspan><tspan>) for confirmation</tspan></text>
+  <text x="62" y="436" class="num" text-anchor="end">10</text>
+  <text x="82" y="436" class="line" xml:space="preserve"><tspan class="kw">if</tspan><tspan> a construction model is configured </tspan><tspan class="kw">then</tspan><tspan> </tspan><tspan class="var">P</tspan><tspan> ← </tspan><tspan class="var">P</tspan><tspan> ∪ </tspan><tspan class="fn">Propose</tspan><tspan>(</tspan><tspan class="var">R</tspan><tspan>)</tspan></text>
+  <text x="62" y="459" class="num" text-anchor="end">11</text>
+  <text x="82" y="459" class="line" xml:space="preserve"><tspan class="var">H</tspan><tspan> ← ∅</tspan></text>
+  <text x="62" y="482" class="num" text-anchor="end">12</text>
+  <text x="82" y="482" class="line" xml:space="preserve"><tspan class="kw">for each</tspan><tspan> screen size </tspan><tspan class="var">n</tspan><tspan> ∈ (</tspan><tspan class="var">n</tspan><tspan class="sub" dy="4">1</tspan><tspan dy="-4">, … , </tspan><tspan class="var">n</tspan><tspan class="sub" dy="4">m</tspan><tspan dy="-4">) </tspan><tspan class="kw">do</tspan></text>
+  <text x="62" y="505" class="num" text-anchor="end">13</text>
+  <text x="108" y="505" class="line" xml:space="preserve"><tspan class="kw">for each</tspan><tspan> </tspan><tspan class="var">p</tspan><tspan> ∈ </tspan><tspan class="fn">Schedule</tspan><tspan>(</tspan><tspan class="var">P</tspan><tspan>, </tspan><tspan class="var">H</tspan><tspan>, </tspan><tspan class="var">n</tspan><tspan>) </tspan><tspan class="kw">do</tspan><tspan> </tspan><tspan class="var">H</tspan><tspan> ← </tspan><tspan class="var">H</tspan><tspan> ∪ </tspan><tspan class="fn">Measure</tspan><tspan>(</tspan><tspan class="var">p</tspan><tspan>, </tspan><tspan class="var">D</tspan><tspan class="sub" dy="4">train</tspan><tspan dy="-4">[1‥</tspan><tspan class="var">n</tspan><tspan>], </tspan><tspan class="var">K</tspan><tspan>)    </tspan><tspan class="cm">▷ Algorithm 2</tspan></text>
+  <line x1="86" y1="489" x2="86" y2="512" class="guide"/>
+  <text x="62" y="528" class="num" text-anchor="end">14</text>
+  <text x="108" y="528" class="line" xml:space="preserve"><tspan class="kw">if</tspan><tspan> </tspan><tspan class="var">L</tspan><tspan> ≠ ∅ </tspan><tspan class="kw">then</tspan><tspan> </tspan><tspan class="var">P</tspan><tspan> ← </tspan><tspan class="fn">Top</tspan><tspan class="sub" dy="4">k</tspan><tspan dy="-4">(</tspan><tspan class="var">H</tspan><tspan>) ∪ </tspan><tspan class="fn">Swaps</tspan><tspan>(</tspan><tspan class="var">R</tspan><tspan>, </tspan><tspan class="var">M</tspan><tspan>) ∪ </tspan><tspan class="fn">NativeSteps</tspan><tspan>(</tspan><tspan class="var">P</tspan><tspan>)</tspan></text>
+  <line x1="86" y1="512" x2="86" y2="535" class="guide"/>
+  <text x="62" y="551" class="num" text-anchor="end">15</text>
+  <text x="82" y="551" class="line" xml:space="preserve"><tspan class="kw">if</tspan><tspan> refinement is enabled </tspan><tspan class="kw">and</tspan><tspan> a reflection model is configured </tspan><tspan class="kw">and</tspan><tspan> </tspan><tspan class="var">reliable</tspan><tspan> </tspan><tspan class="kw">then</tspan><tspan> </tspan><tspan class="var">P</tspan><tspan> ← </tspan><tspan class="var">P</tspan><tspan> ∪ </tspan><tspan class="fn">Refine</tspan><tspan>(</tspan><tspan class="fn">Best</tspan><tspan>(</tspan><tspan class="var">H</tspan><tspan>))</tspan></text>
+  <text x="62" y="574" class="num" text-anchor="end">16</text>
+  <text x="82" y="574" class="line" xml:space="preserve"><tspan class="kw">if</tspan><tspan> a reflection model is configured </tspan><tspan class="kw">then</tspan></text>
+  <text x="62" y="597" class="num" text-anchor="end">17</text>
+  <text x="108" y="597" class="line" xml:space="preserve"><tspan class="var">P</tspan><tspan> ← </tspan><tspan class="var">P</tspan><tspan> ∪ </tspan><tspan class="fn">Reflect</tspan><tspan>(</tspan><tspan class="fn">Failures</tspan><tspan>(</tspan><tspan class="var">H</tspan><tspan>, </tspan><tspan class="var">D</tspan><tspan class="sub" dy="4">train</tspan><tspan dy="-4">))    </tspan><tspan class="cm">▷ spends at most φ · B</tspan></text>
+  <line x1="86" y1="581" x2="86" y2="604" class="guide"/>
+  <text x="62" y="620" class="num" text-anchor="end">18</text>
+  <text x="108" y="620" class="line" xml:space="preserve"><tspan class="kw">if</tspan><tspan> </tspan><tspan class="var">L</tspan><tspan> ≠ ∅ </tspan><tspan class="kw">then</tspan><tspan> </tspan><tspan class="var">P</tspan><tspan> ← </tspan><tspan class="var">P</tspan><tspan> ∪ </tspan><tspan class="fn">Routers</tspan><tspan>(</tspan><tspan class="var">D</tspan><tspan class="sub" dy="4">train</tspan><tspan dy="-4">)    </tspan><tspan class="cm">▷ cross-fitted</tspan></text>
+  <line x1="86" y1="604" x2="86" y2="627" class="guide"/>
+  <text x="62" y="643" class="num" text-anchor="end">19</text>
+  <text x="82" y="643" class="line" xml:space="preserve"><tspan class="kw">if</tspan><tspan> </tspan><tspan class="var">L</tspan><tspan> ≠ ∅ </tspan><tspan class="kw">then</tspan><tspan> </tspan><tspan class="var">H</tspan><tspan> ← </tspan><tspan class="var">H</tspan><tspan> ∪ </tspan><tspan class="fn">Measure</tspan><tspan>(contenders, </tspan><tspan class="var">D</tspan><tspan class="sub" dy="4">dev</tspan><tspan dy="-4">, </tspan><tspan class="var">K</tspan><tspan>)    </tspan><tspan class="cm">▷ a router must beat each route and their mix</tspan></text>
+  <text x="62" y="666" class="num" text-anchor="end">20</text>
+  <text x="82" y="666" class="line" xml:space="preserve"><tspan class="var">S</tspan><tspan> ← </tspan><tspan class="fn">Freeze</tspan><tspan>(</tspan><tspan class="fn">Best</tspan><tspan>(</tspan><tspan class="var">H</tspan><tspan>), </tspan><tspan class="fn">BestSwap</tspan><tspan>(</tspan><tspan class="var">H</tspan><tspan>), </tspan><tspan class="fn">Cheapest</tspan><tspan>(</tspan><tspan class="var">H</tspan><tspan>), </tspan><tspan class="fn">Fastest</tspan><tspan>(</tspan><tspan class="var">H</tspan><tspan>))    </tspan><tspan class="cm">▷ no held-out data used</tspan></text>
+  <text x="62" y="689" class="num" text-anchor="end">21</text>
+  <text x="82" y="689" class="line" xml:space="preserve"><tspan class="fn">Measure</tspan><tspan>(</tspan><tspan class="var">S</tspan><tspan> ∪ {</tspan><tspan class="var">R</tspan><tspan>}, </tspan><tspan class="var">D</tspan><tspan class="sub" dy="4">held</tspan><tspan dy="-4">, </tspan><tspan class="var">K</tspan><tspan>);  </tspan><tspan class="fn">Timing</tspan><tspan>(</tspan><tspan class="var">S</tspan><tspan>, </tspan><tspan class="var">R</tspan><tspan>)    </tspan><tspan class="cm">▷ confirms, never reselects</tspan></text>
+  <text x="62" y="712" class="num" text-anchor="end">22</text>
+  <text x="82" y="712" class="line" xml:space="preserve"><tspan class="kw">for each</tspan><tspan> </tspan><tspan class="var">s</tspan><tspan> ∈ </tspan><tspan class="var">S</tspan><tspan> </tspan><tspan class="kw">do</tspan></text>
+  <text x="62" y="735" class="num" text-anchor="end">23</text>
+  <text x="108" y="735" class="line" xml:space="preserve"><tspan class="kw">if</tspan><tspan> </tspan><tspan class="var">L</tspan><tspan> ≠ ∅ </tspan><tspan class="kw">then</tspan></text>
+  <line x1="86" y1="719" x2="86" y2="742" class="guide"/>
+  <text x="62" y="758" class="num" text-anchor="end">24</text>
+  <text x="134" y="758" class="line" xml:space="preserve"><tspan class="var">I</tspan><tspan> ← </tspan><tspan class="fn">PairedBootstrap</tspan><tspan>(</tspan><tspan class="var">s</tspan><tspan>, </tspan><tspan class="var">R</tspan><tspan>, </tspan><tspan class="var">D</tspan><tspan class="sub" dy="4">held</tspan><tspan dy="-4">, 1 − </tspan><tspan class="var">α</tspan><tspan>)</tspan></text>
+  <line x1="86" y1="742" x2="86" y2="765" class="guide"/>
+  <line x1="112" y1="742" x2="112" y2="765" class="guide"/>
+  <text x="62" y="781" class="num" text-anchor="end">25</text>
+  <text x="134" y="781" class="line" xml:space="preserve"><tspan class="fn">label</tspan><tspan>(</tspan><tspan class="var">s</tspan><tspan>) ← </tspan><tspan class="mono">unknown</tspan><tspan> if </tspan><tspan class="var">I</tspan><tspan> is undefined; </tspan><tspan class="mono">worse</tspan><tspan> if upper(</tspan><tspan class="var">I</tspan><tspan>) &lt; 0; otherwise </tspan><tspan class="mono">not_worse</tspan></text>
+  <line x1="86" y1="765" x2="86" y2="788" class="guide"/>
+  <line x1="112" y1="765" x2="112" y2="788" class="guide"/>
+  <text x="62" y="804" class="num" text-anchor="end">26</text>
+  <text x="108" y="804" class="line" xml:space="preserve"><tspan class="kw">else</tspan><tspan> </tspan><tspan class="fn">label</tspan><tspan>(</tspan><tspan class="var">s</tspan><tspan>) ← </tspan><tspan class="mono">not_worse</tspan><tspan> if </tspan><tspan class="var">s</tspan><tspan> and </tspan><tspan class="var">R</tspan><tspan> were scored on the same inputs, otherwise </tspan><tspan class="mono">unknown</tspan></text>
+  <line x1="86" y1="788" x2="86" y2="811" class="guide"/>
+  <text x="62" y="827" class="num" text-anchor="end">27</text>
+  <text x="82" y="827" class="line" xml:space="preserve"><tspan class="kw">return</tspan><tspan> </tspan><tspan class="var">S</tspan></text>
+  <rect x="24" y="867" width="1012" height="258" rx="6" class="box"/>
+  <text x="44" y="897" class="caption" xml:space="preserve"><tspan class="kw">Algorithm 2</tspan><tspan>  </tspan><tspan class="fn">NextCandidate</tspan><tspan>(</tspan><tspan class="var">P</tspan><tspan>, </tspan><tspan class="var">H</tspan><tspan>)</tspan></text>
+  <line x1="24" y1="911" x2="1036" y2="911" class="rule"/>
+  <text x="44" y="934" class="line" xml:space="preserve"><tspan class="kw">Input:</tspan><tspan> affordable unmeasured candidates </tspan><tspan class="var">P</tspan><tspan>, measurements </tspan><tspan class="var">H</tspan></text>
+  <text x="44" y="957" class="line" xml:space="preserve"><tspan class="kw">Parameters:</tspan><tspan> exploration period </tspan><tspan class="var">r</tspan><tspan>, minimum usable measurements </tspan><tspan class="var">u</tspan></text>
+  <text x="44" y="980" class="line" xml:space="preserve"><tspan class="cm">Schedule returns all of P when the budget covers the screen; otherwise it calls NextCandidate until nothing is affordable.</tspan></text>
+  <line x1="24" y1="992" x2="1036" y2="992" class="rule"/>
+  <text x="62" y="1017" class="num" text-anchor="end">1</text>
+  <text x="82" y="1017" class="line" xml:space="preserve"><tspan class="kw">if not</tspan><tspan> </tspan><tspan class="var">reliable</tspan><tspan> </tspan><tspan class="kw">then return</tspan><tspan> the first candidate in </tspan><tspan class="var">P</tspan><tspan>    </tspan><tspan class="cm">▷ fixed order</tspan></text>
+  <text x="62" y="1040" class="num" text-anchor="end">2</text>
+  <text x="82" y="1040" class="line" xml:space="preserve"><tspan class="kw">if</tspan><tspan> this is every </tspan><tspan class="var">r</tspan><tspan>-th pick </tspan><tspan class="kw">then return</tspan><tspan> a seeded random </tspan><tspan class="var">p</tspan><tspan> ∈ </tspan><tspan class="var">P</tspan><tspan>    </tspan><tspan class="cm">▷ exploration</tspan></text>
+  <text x="62" y="1063" class="num" text-anchor="end">3</text>
+  <text x="82" y="1063" class="line" xml:space="preserve"><tspan class="kw">if</tspan><tspan> </tspan><tspan class="var">H</tspan><tspan> has fewer than </tspan><tspan class="var">u</tspan><tspan> usable measurements </tspan><tspan class="kw">then return</tspan><tspan> the first candidate in </tspan><tspan class="var">P</tspan><tspan>    </tspan><tspan class="cm">▷ warm start</tspan></text>
+  <text x="62" y="1086" class="num" text-anchor="end">4</text>
+  <text x="82" y="1086" class="line" xml:space="preserve"><tspan class="var">f</tspan><tspan> ← </tspan><tspan class="fn">FitSurrogate</tspan><tspan>(</tspan><tspan class="var">H</tspan><tspan>)    </tspan><tspan class="cm">▷ random forest over plan features</tspan></text>
+  <text x="62" y="1109" class="num" text-anchor="end">5</text>
+  <text x="82" y="1109" class="line" xml:space="preserve"><tspan class="kw">return</tspan><tspan> arg max</tspan><tspan class="sub" dy="4">p ∈ P</tspan><tspan dy="-4"> </tspan><tspan class="fn">ExpectedUtility</tspan><tspan>(</tspan><tspan class="var">f</tspan><tspan>, </tspan><tspan class="var">p</tspan><tspan>)</tspan></text>
+  <text x="24" y="1159" class="note">Greek letters and n, N, k, r, u are parameters of the implementation, not fixed constants of the method.</text>
+</svg>
