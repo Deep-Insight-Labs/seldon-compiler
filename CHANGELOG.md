@@ -9,6 +9,15 @@
   are now ordered select, confirm, label. The routing step also states that a
   router must beat a mix of its two routes as well as each route alone. Behavior is
   unchanged.
+- The README now opens with why the compiler exists: an LLM call with a fixed task
+  description is a typed function, and a frontier model is only its first
+  implementation. A new diagram (`docs/images/call-vs-program.svg`, with an opaque
+  PNG render) contrasts one LLM call with a compiled program that mixes
+  deterministic code, ML and decision models and a small LLM. It states the limits of the evidence, adds a results table for
+  five workloads with their trade-offs and sources, and notes that those runs used
+  the hosted service. "How it works" embeds `docs/images/compile-run-opaque.png`
+  instead of the SVG. The README is also the PyPI project page, and a PNG displays
+  in places that may not show an SVG. The opaque render stays readable on dark pages.
 - The DCO check exempts bot accounts such as Dependabot, which sign off with a
   different email from their commit email.
 ## 0.1.0.dev15 — 2026-12-23

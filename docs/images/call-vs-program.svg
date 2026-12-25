@@ -1,0 +1,131 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1060" height="560" viewBox="0 0 1060 560" role="img" aria-labelledby="title desc">
+  <title id="title">One LLM call compared with a compiled program for the same function</title>
+  <desc id="desc">Top: a single frontier LLM call takes a support ticket and, in one prompt, parses it, extracts entities, chooses a queue, drafts a reply and formats JSON. Bottom: the compiled program for the same function. Deterministic code parses the ticket, a machine-learning model extracts names and order IDs, a decision model chooses the queue from fixed labels, a small LLM drafts the reply, and deterministic code assembles the output and checks its schema. Both return the same typed output. If the output fails its checks, the original call runs as a fallback.</desc>
+  <defs>
+    <marker id="arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+      <path d="M0,0 L10,5 L0,10 z" fill="#6a6357"/>
+    </marker>
+    <marker id="arrow-accent" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+      <path d="M0,0 L10,5 L0,10 z" fill="#0a6b78"/>
+    </marker>
+    <style>
+      text { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Helvetica, Arial, sans-serif; fill: #17150f; }
+      .title { font-size: 15px; font-weight: 600; }
+      .section { font-size: 13px; font-weight: 600; fill: #4a453c; }
+      .line { font-size: 13px; fill: #4a453c; }
+      .small { font-size: 12.5px; fill: #4a453c; }
+      .mono { font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; font-size: 12.5px; fill: #17150f; }
+      .note { font-size: 13px; fill: #6a6357; }
+      .kind { font-size: 11px; font-weight: 600; letter-spacing: 0.04em; }
+      .box { fill: #fffdf9; stroke: #c9c1b3; stroke-width: 1; }
+      .flow { fill: none; stroke: #6a6357; stroke-width: 1.5; }
+      .fallback { fill: none; stroke: #0a6b78; stroke-width: 1.5; stroke-dasharray: 5 4; }
+      .divider { stroke: #d8d0c2; stroke-width: 1; stroke-dasharray: 4 4; }
+
+      .code { fill: #eef1e6; stroke: #66784a; stroke-width: 1.5; }
+      .code-k { fill: #55683a; }
+      .ml { fill: #e3efed; stroke: #0a6b78; stroke-width: 1.5; }
+      .ml-k { fill: #0a6b78; }
+      .decision { fill: #e9ebf4; stroke: #4c5b8f; stroke-width: 1.5; }
+      .decision-k { fill: #3f4e82; }
+      .llm { fill: #f7ecdf; stroke: #a0612a; stroke-width: 1.5; }
+      .llm-k { fill: #8a4f1c; }
+      .sealed { fill: #fffdf9; stroke: #0a6b78; stroke-width: 1.5; stroke-dasharray: 5 4; }
+    </style>
+  </defs>
+
+  <rect x="0.5" y="0.5" width="1059" height="559" rx="12" fill="#faf8f4" stroke="#e3ddd2"/>
+  <text x="24" y="34" class="title">The same function, two implementations</text>
+
+  <!-- Top: one LLM call -->
+  <text x="24" y="66" class="section">A single LLM call: LLM(P, x)</text>
+
+  <rect x="24" y="80" width="150" height="80" rx="6" class="box"/>
+  <text x="40" y="112" class="title">Input x</text>
+  <text x="40" y="134" class="line">a support ticket</text>
+
+  <path d="M174,120 H204" class="flow" marker-end="url(#arrow)"/>
+
+  <rect x="210" y="80" width="640" height="80" rx="6" class="llm"/>
+  <text x="226" y="100" class="kind llm-k">FRONTIER LLM</text>
+  <text x="226" y="122" class="title">Every step in one prompt</text>
+  <text x="226" y="144" class="line">Parse the ticket, extract entities, choose a queue, draft a reply, format the JSON</text>
+
+  <path d="M850,120 H880" class="flow" marker-end="url(#arrow)"/>
+
+  <rect x="886" y="80" width="150" height="80" rx="6" class="box"/>
+  <text x="902" y="112" class="title">Typed output</text>
+  <text x="902" y="134" class="mono">f_P(x)</text>
+
+  <!-- Divider -->
+  <line x1="24" y1="196" x2="1036" y2="196" class="divider"/>
+  <rect x="470" y="184" width="120" height="24" rx="12" fill="#faf8f4" stroke="#c9c1b3"/>
+  <text x="530" y="200" class="small" text-anchor="middle">compiled to</text>
+
+  <!-- Bottom: compiled program -->
+  <text x="24" y="236" class="section">A compiled program for f_P: each step on a component that holds up</text>
+
+  <rect x="24" y="252" width="110" height="100" rx="6" class="box"/>
+  <text x="38" y="296" class="title">Input x</text>
+  <text x="38" y="318" class="small">same ticket</text>
+
+  <path d="M134,302 H150" class="flow" marker-end="url(#arrow)"/>
+
+  <rect x="156" y="252" width="132" height="100" rx="6" class="code"/>
+  <text x="170" y="274" class="kind code-k">CODE</text>
+  <text x="170" y="298" class="title">Parse</text>
+  <text x="170" y="320" class="small">fields and dates</text>
+
+  <path d="M288,302 H304" class="flow" marker-end="url(#arrow)"/>
+
+  <rect x="310" y="252" width="132" height="100" rx="6" class="ml"/>
+  <text x="324" y="274" class="kind ml-k">ML MODEL</text>
+  <text x="324" y="298" class="title">Extract</text>
+  <text x="324" y="320" class="small">names, order IDs</text>
+
+  <path d="M442,302 H458" class="flow" marker-end="url(#arrow)"/>
+
+  <rect x="464" y="252" width="132" height="100" rx="6" class="decision"/>
+  <text x="478" y="274" class="kind decision-k">DECISION MODEL</text>
+  <text x="478" y="298" class="title">Choose queue</text>
+  <text x="478" y="320" class="small">from fixed labels</text>
+
+  <path d="M596,302 H612" class="flow" marker-end="url(#arrow)"/>
+
+  <rect x="618" y="252" width="132" height="100" rx="6" class="llm"/>
+  <text x="632" y="274" class="kind llm-k">SMALL LLM</text>
+  <text x="632" y="298" class="title">Draft reply</text>
+  <text x="632" y="320" class="small">short text</text>
+
+  <path d="M750,302 H766" class="flow" marker-end="url(#arrow)"/>
+
+  <rect x="772" y="252" width="132" height="100" rx="6" class="code"/>
+  <text x="786" y="274" class="kind code-k">CODE</text>
+  <text x="786" y="298" class="title">Assemble</text>
+  <text x="786" y="320" class="small">check the schema</text>
+
+  <path d="M904,302 H920" class="flow" marker-end="url(#arrow)"/>
+
+  <rect x="926" y="252" width="110" height="100" rx="6" class="box"/>
+  <text x="940" y="296" class="title">Same type</text>
+  <text x="940" y="318" class="mono">f_P(x)</text>
+
+  <!-- Fallback -->
+  <path d="M838,352 V406 H756" class="fallback" marker-end="url(#arrow-accent)"/>
+  <text x="846" y="384" class="small">if a check fails</text>
+
+  <rect x="464" y="382" width="286" height="48" rx="6" class="sealed"/>
+  <text x="480" y="411" class="line"><tspan font-weight="600" fill="#0a6b78">Fallback:</tspan> the original call runs</text>
+
+  <!-- Legend -->
+  <rect x="24" y="462" width="14" height="14" rx="3" class="code"/>
+  <text x="46" y="474" class="small">Deterministic code: parsing, arithmetic, lookups</text>
+  <rect x="380" y="462" width="14" height="14" rx="3" class="ml"/>
+  <text x="402" y="474" class="small">ML model: spans and labels</text>
+  <rect x="580" y="462" width="14" height="14" rx="3" class="decision"/>
+  <text x="602" y="474" class="small">Decision model: yes/no, choices</text>
+  <rect x="820" y="462" width="14" height="14" rx="3" class="llm"/>
+  <text x="842" y="474" class="small">LLM: small to frontier</text>
+
+  <text x="24" y="528" class="note">Illustrative. The compiler chooses the mix by measuring candidates against the original call; a single model swap is also a valid result.</text>
+</svg>

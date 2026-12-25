@@ -1,12 +1,63 @@
 # Seldon Compiler
 
-Seldon Compiler takes an LLM call your application already makes and looks for a
-cheaper or faster way to get the same answers. It runs the original call and a set
-of alternatives side by side on the same inputs. Each alternative is scored against
-the original's outputs or your labeled examples, and confirmed on held-out data.
-You get a report of what held up. If you choose an alternative, you can export it
-as a data-only plan that [`seldon-runtime`](https://github.com/Deep-Insight-Labs/seldon-runtime)
-runs inside your application.
+Seldon Compiler turns an LLM call your application already makes into a cheaper or
+faster program that returns the same type of output. The program can combine
+deterministic code for exact steps such as parsing, arithmetic and lookups;
+machine-learning models that extract spans or assign labels; fast decision models
+that answer yes/no or multiple-choice questions in a single pass; and LLMs, from
+small to frontier, for steps that need language understanding. Each candidate is
+measured against the original call on your data, and the original call remains the
+fallback.
+
+![The same function, two implementations. Top: a single frontier LLM call parses a support ticket, extracts entities, chooses a queue, drafts a reply and formats the JSON in one prompt. Bottom: a compiled program where deterministic code parses the ticket, an ML model extracts names and order IDs, a decision model chooses the queue from fixed labels, a small LLM drafts the reply, and code assembles the output and checks its schema. Both return the same typed output, and the original call runs as a fallback if a check fails.](https://raw.githubusercontent.com/Deep-Insight-Labs/seldon-compiler/main/docs/images/call-vs-program.png)
+
+## An LLM call that does a fixed job is a function
+
+Developers often use one LLM call for a job that used to be an ML or NLP pipeline:
+classify a ticket, extract entities, match a record against a catalog. The call is
+quick to build, and the prompt hides the pipeline underneath.
+
+We built our own pipelines this way, for LLM trace analysis and for scrubbing PII
+from AI training data. A frontier model did every step, including steps that a small
+model or a few lines of code handle more cheaply and more reliably. Our PII reviewer
+recognized entities well but got character offsets wrong. When the model returned
+quotations and code computed the offsets, accuracy went up and cost went down. That
+fix was easy to find for one call. Doing the same for every call, and proving each
+change was no worse, was not.
+
+## Compiling a regular LLM call
+
+Many LLM calls have the form `LLM(P, x)`. `P` is a fixed task description and `x` is
+changing program state: a ticket becomes a queue name, an invoice becomes a vendor
+ID. Once `P` is fixed, the application no longer depends on a model. It depends on a
+typed function, `f_P(x)`, and on the conditions under which that function's behavior
+is acceptable.
+
+We call this **Semantic Compute**: separate what a function means from the machinery
+that runs it. The frontier model is the first implementation, a semantic interpreter
+that can run almost any `P`. An interpreter is the most general way to run a program
+and rarely the cheapest. Once a task repeats, you can specialize it, which is what
+compilers do.
+
+A compiled `f_P` can mix whatever fits each part of the task. Plain code handles
+parsing, arithmetic and lookups. Decision models make classification choices.
+Extraction models such as GLiNER2 find spans. Smaller LLMs handle steps that need
+language understanding but not a frontier model. The frontier model stays where
+nothing cheaper holds up, and the original call remains the fallback. The caller
+still gets the same type back. The result may be a single model swap, which is a
+perfectly good outcome.
+
+## What the compiler does
+
+The compiler searches a bounded set of implementations of `f_P`. It runs each one
+and the original call on the same inputs, scores them against the original's outputs
+or your labeled examples, and confirms the best on held-out data. You get a report of
+what held up. If you choose an alternative, you can export it as a data-only plan
+that [`seldon-runtime`](https://github.com/Deep-Insight-Labs/seldon-runtime) runs
+inside your application.
+
+The evidence covers only the inputs you test. Matching the original's outputs can
+reproduce its mistakes, and a matching schema doesn't prove matching behavior.
 
 Everything runs on your machine against model endpoints you configure. You don't
 need a Seldon account, a hosted service or a database. The project is unrelated to
@@ -26,6 +77,29 @@ Alternatives the compiler can try:
 
 No improvement is guaranteed. A report that finds no qualifying alternative is a
 valid outcome, and nothing is deployed for you.
+
+## Results
+
+Each row compares an original LLM call with the program Seldon selected, on the
+same inputs. Not every program was better on every measure; the trade-off column
+is part of the result.
+
+| Workload | Program selected | Quality (original → selected) | Cost (original → selected) | Trade-off |
+| --- | --- | --- | --- | --- |
+| Agent trace extraction, 80 held-out checks | Smaller model (Luna), original call as fallback | 74/80 → **76/80** checks | $0.0080 → **$0.0016** per request | Better and 5× cheaper; p95 4.8 s → 3.8 s |
+| PII review, PrivacyBench, 5,198 messages | Same model returns quotes; code computes offsets | 86.00% → **87.44%** overlap F1 | $14.36 → **$9.38** per M input characters | Better and 35% cheaper; specialist detectors still scored higher F1 |
+| NeMo Anonymizer validator, 5,198 messages | Model selection: GPT-5.4 nano | 95.44% → **93.91%** overlap F1 | $34.36 → **$18.16** per run | 47% cheaper, −1.5 pts F1; 28.7% more characters left uncovered |
+| Payment risk, 4,500 cases | Specialist decision model | 22.81% → **31.82%** F1; precision 65% → 22% | $6.77–6.83 → **$0.055** per 1,000 cases | +9 pts F1, ~124× cheaper; precision fell and a precision target was not met |
+| PII detection, 66 documents | Extraction model, then deterministic projection | 100% → **92.4%** entities covered | ≈ $1.14 → **$0.00014** for all documents | ~8,000× cheaper; missed some bare first names |
+
+These runs used [Seldon](https://seldon-ai.com), the hosted service built on this
+compiler. The original calls ran on GPT-5.6 Sol, or on GPT-5.6 Luna for PII review
+and NeMo. Costs are measured API charges and exclude one-time search costs (for
+example $10.85 for PII review). Results are on synthetic or public data and don't
+predict results on your inputs. Write-ups:
+[trace extraction and PII detection](https://seldon-ai.com/blog/we-fired-the-frontier-model),
+[PII review and NeMo](https://seldon-ai.com/blog/lower-cost-pii-review-for-data-vendors),
+[payment risk](https://seldon-ai.com/blog/before-you-fine-tune-compile).
 
 ## Try it without an API key
 
@@ -177,7 +251,7 @@ are reported as unknown, never as zero.
 
 ## How it works
 
-![One compile run: inputs are split into training, development and held-out sets; search builds, screens and improves candidates on training and development data; a frozen shortlist is confirmed on the held-out set and the chosen plan is exported to seldon-runtime](https://raw.githubusercontent.com/Deep-Insight-Labs/seldon-compiler/main/docs/images/compile-run.svg)
+![One compile run: inputs are split into training, development and held-out sets; search builds, screens and improves candidates on training and development data; a frozen shortlist is confirmed on the held-out set and the chosen plan is exported to seldon-runtime](https://raw.githubusercontent.com/Deep-Insight-Labs/seldon-compiler/main/docs/images/compile-run-opaque.png)
 
 1. **Build a test set.** Supply inputs with `--examples`, or let a generation model
    write varied realistic inputs from your example. Inputs are checked against your
